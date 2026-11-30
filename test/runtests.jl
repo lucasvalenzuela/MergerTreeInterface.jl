@@ -104,12 +104,12 @@ end
 
     @testset "Inconsistent trees" begin
         cases = [
-            (first_progenitor_sibling, :no_first_progenitor, "the descendant of a halo has no progenitors"),
-            (prev_progenitor_sibling, :no_siblings, "a halo is not a progenitor of its descendant"),
-            (prev_halo_in_fof, :fof_break, "a halo is not in the FoF group of its first halo in FoF"),
+            (first_progenitor_sibling, :no_first_progenitor, "the descendant of the halo has no progenitors"),
+            (prev_progenitor_sibling, :no_siblings, "the halo is not a progenitor of its descendant"),
+            (prev_halo_in_fof, :fof_break, "the halo is not in the FoF group of its first halo in FoF"),
         ]
         @testset "$(nameof(f))" for (f, defect, msg) in cases
-            @test_throws "inconsistent merger tree: $msg" f(mocknodes(; defect)[3])
+            @test_throws "inconsistent merger tree at MockNode 3: $msg" f(mocknodes(; defect)[3])
         end
     end
 

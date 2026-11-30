@@ -1,4 +1,4 @@
-_throw_inconsistent_tree(msg) = throw(ErrorException("inconsistent merger tree: $msg"))
+_throw_inconsistent_tree(node, msg) = throw(ErrorException("inconsistent merger tree at $(repr(node)): $msg"))
 
 """
     first_progenitor_sibling(node::AbstractMergerTreeNode)
@@ -24,7 +24,7 @@ function first_progenitor_sibling(node::AbstractMergerTreeNode)
     desc = descendant(node)
     isnothing(desc) && return nothing
     first = first_progenitor(desc)
-    isnothing(first) && _throw_inconsistent_tree("the descendant of a halo has no progenitors")
+    isnothing(first) && _throw_inconsistent_tree(node, "the descendant of the halo has no progenitors")
     return first
 end
 
@@ -50,7 +50,7 @@ function prev_progenitor_sibling(node::AbstractMergerTreeNode)
     (isnothing(sibling) || sibling == node) && return nothing
     while true
         next = next_progenitor_sibling(sibling)
-        isnothing(next) && _throw_inconsistent_tree("a halo is not a progenitor of its descendant")
+        isnothing(next) && _throw_inconsistent_tree(node, "the halo is not a progenitor of its descendant")
         next == node && return sibling
         sibling = next
     end
@@ -79,7 +79,8 @@ function prev_halo_in_fof(node::AbstractMergerTreeNode)
     sibling == node && return nothing
     while true
         next = next_halo_in_fof(sibling)
-        isnothing(next) && _throw_inconsistent_tree("a halo is not in the FoF group of its first halo in FoF")
+        isnothing(next) &&
+            _throw_inconsistent_tree(node, "the halo is not in the FoF group of its first halo in FoF")
         next == node && return sibling
         sibling = next
     end
