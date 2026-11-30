@@ -103,8 +103,25 @@ end
             I = Base.infer_return_type(f, (MockNode,))
             @test isconcretetype(I)
             @test eltype(I) == MockNode
-            @test Base.infer_return_type(iterate, (I,)) ==
-                  Union{Nothing,Tuple{MockNode,Union{Nothing,MockNode}}}
+            @test Base.infer_return_type(iterate, (I,)) == Union{Nothing,Tuple{MockNode,MockNode}}
+            @test Base.infer_return_type(iterate, (I, MockNode)) == Union{Nothing,Tuple{MockNode,MockNode}}
+        end
+
+        # the iteration does not allocate, also for a node type that holds references; coverage adds
+        # allocations
+        if Base.JLOptions().code_coverage == 0
+            count_nodes(itr) = sum(_ -> 1, itr; init=0)
+            for f in (
+                first_progenitors,
+                first_progenitors_and_self,
+                descendants,
+                descendants_and_self,
+                direct_progenitors,
+                progenitor_siblings,
+            )
+                count_nodes(f(nodes[1]))
+                @test all(n -> (@allocated count_nodes(f(n))) == 0, nodes)
+            end
         end
     end
 

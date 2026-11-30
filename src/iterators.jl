@@ -32,7 +32,16 @@ _next_node(::FirstProgenitors, node) = first_progenitor(node)
 _next_node(::Descendants, node) = descendant(node)
 _next_node(::Union{DirectProgenitors,ProgenitorSiblings}, node) = next_progenitor_sibling(node)
 
-Base.iterate(S::NodeIterator, node=_first_node(S)) = isnothing(node) ? nothing : (node, _next_node(S, node))
+# The state is the current node, of the concrete type N: a state of type Union{Nothing,N} is allocated on the
+# heap for node types that hold references, when iterate is not inlined.
+function Base.iterate(S::NodeIterator)
+    node = _first_node(S)
+    return isnothing(node) ? nothing : (node, node)
+end
+function Base.iterate(S::NodeIterator, node)
+    next = _next_node(S, node)
+    return isnothing(next) ? nothing : (next, next)
+end
 
 _function_name(S::FirstProgenitors) = S.self ? "first_progenitors_and_self" : "first_progenitors"
 _function_name(S::Descendants) = S.self ? "descendants_and_self" : "descendants"
