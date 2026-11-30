@@ -186,7 +186,8 @@ The default implementation is not lazy, unlike [`first_progenitors`](@ref) and [
 traverses the whole branch of the merger tree when it is called and returns a `Vector`. Merger tree nodes may
 specialize this function, e.g., if the tree stores the branches, and return another collection of the nodes.
 
-If the halo merges into a halo that it is not the first progenitor of, the descendants are those of that halo.
+For a halo that is not the first progenitor of its descendant, the nodes after it are on the main branch of the
+halo it merges into.
 
 # Examples
 ```jldoctest
