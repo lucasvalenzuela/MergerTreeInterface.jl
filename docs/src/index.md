@@ -95,10 +95,12 @@ may specialize them, e.g., if the tree stores the relations.
 The methods return nodes of the same type as the node they are called for, so that the traversal is type stable.
 The trees that `get_tree` returns for nodes of the same tree are equal by `==`.
 
-[`MergerTreeInterface.test_interface`](@ref) tests an implementation, e.g., in the test suite of the package:
+[`MergerTreeInterface.test_interface`](@ref) tests an implementation, e.g., in the test suite of the package,
+with MergerTreeInterface among the dependencies of the tests:
 
 ```julia
 using MyTreeReader
+using MergerTreeInterface
 using Test
 
 @testset "MyTreeReader" begin
