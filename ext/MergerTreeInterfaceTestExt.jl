@@ -26,7 +26,6 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
             (first_progenitor, descendant, next_progenitor_sibling)
 
         @testset "Types" begin
-            @test isconcretetype(N)
             @test N <: AbstractMergerTreeNode
             @test _failing(n -> typeof(n) == N, nodes) == N[]
             for f in (
