@@ -1,0 +1,168 @@
+# The iterators over the relations of a merger tree node hold that node, and are shown as the calls that
+# create them.
+struct FirstProgenitors{N<:AbstractMergerTreeNode}
+    node::N
+    self::Bool
+end
+
+struct Descendants{N<:AbstractMergerTreeNode}
+    node::N
+    self::Bool
+end
+
+struct DirectProgenitors{N<:AbstractMergerTreeNode}
+    node::N
+end
+
+struct ProgenitorSiblings{N<:AbstractMergerTreeNode}
+    node::N
+end
+
+const NodeIterator{N} = Union{FirstProgenitors{N},Descendants{N},DirectProgenitors{N},ProgenitorSiblings{N}}
+
+Base.eltype(::Type{<:NodeIterator{N}}) where {N} = N
+Base.IteratorSize(::Type{<:NodeIterator}) = Base.SizeUnknown()
+
+# The first node of the iterator, and the node that follows `node`.
+_first_node(S::FirstProgenitors) = S.self ? S.node : first_progenitor(S.node)
+_first_node(S::Descendants) = S.self ? S.node : descendant(S.node)
+_first_node(S::DirectProgenitors) = first_progenitor(S.node)
+_first_node(S::ProgenitorSiblings) = next_progenitor_sibling(S.node)
+_next_node(::FirstProgenitors, node) = first_progenitor(node)
+_next_node(::Descendants, node) = descendant(node)
+_next_node(::Union{DirectProgenitors,ProgenitorSiblings}, node) = next_progenitor_sibling(node)
+
+Base.iterate(S::NodeIterator, node=_first_node(S)) = isnothing(node) ? nothing : (node, _next_node(S, node))
+
+_function_name(S::FirstProgenitors) = S.self ? "first_progenitors_and_self" : "first_progenitors"
+_function_name(S::Descendants) = S.self ? "descendants_and_self" : "descendants"
+_function_name(::DirectProgenitors) = "direct_progenitors"
+_function_name(::ProgenitorSiblings) = "progenitor_siblings"
+
+function Base.show(io::IO, S::NodeIterator)
+    print(io, _function_name(S), "(")
+    show(io, S.node)
+    print(io, ")")
+    return nothing
+end
+
+"""
+    first_progenitors(node::AbstractMergerTreeNode)
+
+Returns an iterator over the nodes of the main progenitors of the halo, back in time, i.e., over its first
+progenitor, the first progenitor of that one, and so on.
+
+Also see [`first_progenitors_and_self`](@ref).
+
+# Examples
+```jldoctest
+julia> first_progenitors(nodes[1])
+first_progenitors(MockNode 1)
+
+julia> [prog.index for prog in first_progenitors(nodes[1])]
+4-element Vector{Int64}:
+  2
+  5
+ 10
+ 11
+```
+"""
+first_progenitors(node::AbstractMergerTreeNode) = FirstProgenitors(node, false)
+
+"""
+    first_progenitors_and_self(node::AbstractMergerTreeNode)
+
+Returns an iterator over the node and the nodes of the main progenitors of the halo, back in time.
+
+Also see [`first_progenitors`](@ref).
+
+# Examples
+```jldoctest
+julia> [prog.index for prog in first_progenitors_and_self(nodes[1])]
+5-element Vector{Int64}:
+  1
+  2
+  5
+ 10
+ 11
+```
+"""
+first_progenitors_and_self(node::AbstractMergerTreeNode) = FirstProgenitors(node, true)
+
+"""
+    descendants(node::AbstractMergerTreeNode)
+
+Returns an iterator over the nodes of the descendants of the halo, forward in time, i.e., over its descendant,
+the descendant of that one, and so on.
+
+Also see [`descendants_and_self`](@ref).
+
+# Examples
+```jldoctest
+julia> [desc.index for desc in descendants(nodes[11])]
+4-element Vector{Int64}:
+ 10
+  5
+  2
+  1
+```
+"""
+descendants(node::AbstractMergerTreeNode) = Descendants(node, false)
+
+"""
+    descendants_and_self(node::AbstractMergerTreeNode)
+
+Returns an iterator over the node and the nodes of the descendants of the halo, forward in time.
+
+Also see [`descendants`](@ref).
+
+# Examples
+```jldoctest
+julia> [desc.index for desc in descendants_and_self(nodes[11])]
+5-element Vector{Int64}:
+ 11
+ 10
+  5
+  2
+  1
+```
+"""
+descendants_and_self(node::AbstractMergerTreeNode) = Descendants(node, true)
+
+"""
+    direct_progenitors(node::AbstractMergerTreeNode)
+
+Returns an iterator over the nodes of all progenitors of the halo, starting with its main progenitor and
+continuing in the order of the progenitors given by the tree.
+
+Also see [`progenitor_siblings`](@ref).
+
+# Examples
+```jldoctest
+julia> [prog.index for prog in direct_progenitors(nodes[2])]
+3-element Vector{Int64}:
+ 5
+ 6
+ 7
+```
+"""
+direct_progenitors(node::AbstractMergerTreeNode) = DirectProgenitors(node)
+
+"""
+    progenitor_siblings(node::AbstractMergerTreeNode)
+
+Returns an iterator over the nodes of the progenitor siblings that follow the halo in the order of the
+progenitors given by the tree, i.e., over the halos with the same descendant from its next progenitor sibling
+on.
+
+Also see [`direct_progenitors`](@ref).
+
+# Examples
+```jldoctest
+julia> [sib.index for sib in progenitor_siblings(nodes[5])]
+2-element Vector{Int64}:
+ 6
+ 7
+```
+"""
+progenitor_siblings(node::AbstractMergerTreeNode) = ProgenitorSiblings(node)

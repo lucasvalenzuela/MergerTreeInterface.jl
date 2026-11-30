@@ -1,0 +1,97 @@
+module MergerTreeInterfaceTestExt
+
+using MergerTreeInterface:
+    MergerTreeInterface,
+    AbstractMergerTreeNode,
+    descendant,
+    first_halo_in_fof,
+    first_progenitor,
+    first_progenitor_sibling,
+    get_tree,
+    next_halo_in_fof,
+    next_progenitor_sibling
+using Test: @test, @testset
+
+function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Integer=10^6)
+    @testset "MergerTreeInterface" begin
+        @test !isempty(nodes)
+        isempty(nodes) && return nothing
+        N = typeof(first(nodes))
+        relations =
+            fof ?
+            (first_progenitor, descendant, next_progenitor_sibling, first_halo_in_fof, next_halo_in_fof) :
+            (first_progenitor, descendant, next_progenitor_sibling)
+
+        @testset "Types" begin
+            @test isconcretetype(N)
+            @test N <: AbstractMergerTreeNode
+            @test _failing(n -> typeof(n) == N, nodes) == []
+            for f in (first_progenitor, descendant, next_progenitor_sibling)
+                @test Base.infer_return_type(f, (N,)) <: Union{Nothing,N}
+            end
+            if fof
+                @test Base.infer_return_type(first_halo_in_fof, (N,)) <: N
+                @test Base.infer_return_type(next_halo_in_fof, (N,)) <: Union{Nothing,N}
+            end
+        end
+
+        @testset "Equality" begin
+            @test _failing(n -> n == n, nodes) == N[]
+        end
+
+        @testset "Trees" begin
+            @test _failing(n -> all(f -> _same_tree(f(n), n), relations), nodes) == N[]
+        end
+
+        @testset "Progenitors" begin
+            # the descendant of every progenitor is the halo
+            @test _failing(nodes) do n
+                progs = _chain(N, first_progenitor(n), next_progenitor_sibling, maxsteps)
+                !isnothing(progs) && all(p -> descendant(p) == n, progs)
+            end == N[]
+        end
+
+        @testset "Descendants" begin
+            # the halo is among the progenitors of its descendant, the first of which is its first sibling
+            @test _failing(nodes) do n
+                desc = descendant(n)
+                isnothing(desc) && return isnothing(first_progenitor_sibling(n))
+                progs = _chain(N, first_progenitor(desc), next_progenitor_sibling, maxsteps)
+                !isnothing(progs) && any(==(n), progs) && first_progenitor_sibling(n) == first(progs)
+            end == N[]
+        end
+
+        if fof
+            @testset "FoF groups" begin
+                @test _failing(nodes) do n
+                    head = first_halo_in_fof(n)
+                    first_halo_in_fof(head) == head || return false
+                    group = _chain(N, head, next_halo_in_fof, maxsteps)
+                    !isnothing(group) && any(==(n), group) && all(m -> first_halo_in_fof(m) == head, group)
+                end == N[]
+            end
+        end
+    end
+    return nothing
+end
+
+# The nodes of `nodes` for which `f` is false.
+_failing(f, nodes) = [n for n in nodes if !f(n)]
+
+_same_tree(::Nothing, node) = true
+_same_tree(related, node) = get_tree(related) == get_tree(node)
+
+# The nodes of type `N` from `start` on through `next` until it returns `nothing`, or `nothing` if they do not
+# end within `maxsteps` steps.
+function _chain(::Type{N}, start, next, maxsteps) where {N}
+    nodes = N[]
+    node = start
+    while !isnothing(node)
+        length(nodes) >= maxsteps && return nothing
+        push!(nodes, node)
+        node = next(node)
+    end
+    return nodes
+end
+
+end

@@ -1,18 +1,152 @@
 using MergerTreeInterface
+using MergerTreeInterface: AbstractMergerTreeNode
 using Test
 using Aqua
 using ExplicitImports
 using JET
 
+include("mocktree.jl")
+using .MockTrees: MockNode, mocknodes
+
+# test set that collects the results of nested test sets without reporting failures
+struct CollectingTestSet <: Test.AbstractTestSet
+    description::String
+    results::Vector{Any}
+end
+CollectingTestSet(description; kwargs...) = CollectingTestSet(description, [])
+Test.record(ts::CollectingTestSet, result) = (push!(ts.results, result); result)
+function Test.finish(ts::CollectingTestSet)
+    Test.get_testset_depth() > 0 &&
+        Test.get_testset() isa CollectingTestSet &&
+        Test.record(Test.get_testset(), ts)
+    return ts
+end
+# paths of the test sets below `ts`, such as "MergerTreeInterface/Types", that directly hold failed or
+# erroring tests
+function failing_testsets(ts::CollectingTestSet, path=String[])
+    names = String[]
+    for r in ts.results
+        r isa CollectingTestSet && append!(names, failing_testsets(r, [path; r.description]))
+        r isa Union{Test.Fail,Test.Error} && push!(names, join(path, "/"))
+    end
+    return unique!(names)
+end
+
 @testset "MergerTreeInterface.jl" begin
     @testset "Code quality" begin
+        ext = Base.get_extension(MergerTreeInterface, :MergerTreeInterfaceTestExt)
         Aqua.test_all(MergerTreeInterface)
         @test check_no_stale_explicit_imports(MergerTreeInterface) === nothing
         @test check_no_self_qualified_accesses(MergerTreeInterface) === nothing
+        @test check_no_stale_explicit_imports(ext) === nothing
+        @test check_no_self_qualified_accesses(ext) === nothing
         if JET.JET_AVAILABLE
             JET.test_package(MergerTreeInterface; target_modules=(MergerTreeInterface,))
+            # the package analysis does not include the extensions
+            JET.test_package(ext; target_modules=(ext,))
         end
     end
 
-    # Write your tests here.
+    nodes = mocknodes()
+
+    @testset "Required functions" begin
+        @test MockNode <: AbstractMergerTreeNode
+        @test first_progenitor(nodes[2]) == nodes[5]
+        @test descendant(nodes[5]) == nodes[2]
+        @test next_progenitor_sibling(nodes[2]) == nodes[3]
+        @test get_tree(nodes[5]) === get_tree(nodes[1])
+        @test first_halo_in_fof(nodes[3]) == nodes[2]
+        @test next_halo_in_fof(nodes[2]) == nodes[3]
+        @test (n -> n.index).(nodes[3]) == 3
+    end
+
+    @testset "Sibling functions" begin
+        @test isnothing(first_progenitor_sibling(nodes[1]))
+        @test first_progenitor_sibling(nodes[2]) == nodes[2]
+        @test first_progenitor_sibling(nodes[4]) == nodes[2]
+        @test isnothing(prev_progenitor_sibling(nodes[1]))
+        @test isnothing(prev_progenitor_sibling(nodes[2]))
+        @test prev_progenitor_sibling(nodes[4]) == nodes[3]
+        @test isnothing(prev_halo_in_fof(nodes[2]))
+        @test prev_halo_in_fof(nodes[3]) == nodes[2]
+        @test prev_halo_in_fof(nodes[7]) == nodes[6]
+    end
+
+    @testset "Iterators" begin
+        indices(itr) = [node.index for node in itr]
+        @test indices(first_progenitors(nodes[1])) == [2, 5, 10, 11]
+        @test indices(first_progenitors(nodes[11])) == []
+        @test indices(first_progenitors_and_self(nodes[1])) == [1, 2, 5, 10, 11]
+        @test indices(descendants(nodes[11])) == [10, 5, 2, 1]
+        @test indices(descendants(nodes[1])) == []
+        @test indices(descendants_and_self(nodes[11])) == [11, 10, 5, 2, 1]
+        @test indices(direct_progenitors(nodes[2])) == [5, 6, 7]
+        @test indices(direct_progenitors(nodes[4])) == []
+        @test indices(progenitor_siblings(nodes[2])) == [3, 4]
+        @test indices(progenitor_siblings(nodes[1])) == []
+
+        for (f, name) in [
+            (first_progenitors, "first_progenitors"),
+            (first_progenitors_and_self, "first_progenitors_and_self"),
+            (descendants, "descendants"),
+            (descendants_and_self, "descendants_and_self"),
+            (direct_progenitors, "direct_progenitors"),
+            (progenitor_siblings, "progenitor_siblings"),
+        ]
+            @test sprint(show, f(nodes[3])) == "$name(MockNode 3)"
+            I = Base.infer_return_type(f, (MockNode,))
+            @test isconcretetype(I)
+            @test eltype(I) == MockNode
+            @test Base.infer_return_type(iterate, (I,)) ==
+                  Union{Nothing,Tuple{MockNode,Union{Nothing,MockNode}}}
+        end
+    end
+
+    @testset "Inconsistent trees" begin
+        cases = [
+            (first_progenitor_sibling, :no_first_progenitor, "the descendant of a halo has no progenitors"),
+            (prev_progenitor_sibling, :no_siblings, "a halo is not a progenitor of its descendant"),
+            (prev_halo_in_fof, :fof_break, "a halo is not in the FoF group of its first halo in FoF"),
+        ]
+        @testset "$(nameof(f))" for (f, defect, msg) in cases
+            @test_throws "inconsistent merger tree: $msg" f(mocknodes(; defect)[3])
+        end
+    end
+
+    @testset "test_interface" begin
+        MergerTreeInterface.test_interface(nodes)
+        MergerTreeInterface.test_interface(nodes[[1, 3, 11]])
+        MergerTreeInterface.test_interface(nodes; fof=false)
+
+        # the defects of the mock implementation make the respective parts of the tests fail
+        for (defect, failing) in [
+            (:no_first_progenitor, ["MergerTreeInterface/Descendants"]),
+            (:no_siblings, ["MergerTreeInterface/Descendants"]),
+            (:sibling_cycle, ["MergerTreeInterface/Progenitors", "MergerTreeInterface/Descendants"]),
+            (
+                :other_tree,
+                [
+                    "MergerTreeInterface/Trees",
+                    "MergerTreeInterface/Progenitors",
+                    "MergerTreeInterface/Descendants",
+                ],
+            ),
+            (:fof_self, ["MergerTreeInterface/FoF groups"]),
+            (:fof_cycle, ["MergerTreeInterface/FoF groups"]),
+            (:fof_break, ["MergerTreeInterface/FoF groups"]),
+        ]
+            ts = @testset CollectingTestSet "collect" begin
+                MergerTreeInterface.test_interface(mocknodes(; defect); maxsteps=100)
+            end
+            @test sort(failing_testsets(ts)) == sort(failing)
+        end
+
+        # without FoF groups, the FoF defects are not tested
+        ts = @testset CollectingTestSet "collect" begin
+            MergerTreeInterface.test_interface(mocknodes(; defect=:fof_cycle); fof=false, maxsteps=100)
+        end
+        @test isempty(failing_testsets(ts))
+
+        @test_throws "test_interface is defined when Test is loaded" MergerTreeInterface.test_interface(1, 2)
+    end
 end
