@@ -211,7 +211,8 @@ earliest to the latest in time.
 
 The default implementation is not lazy, unlike [`first_progenitors`](@ref) and [`descendants`](@ref): it
 traverses the whole branch of the merger tree when it is called and returns a `Vector`. Merger tree nodes may
-specialize this function, e.g., if the tree stores the branches, and return another collection of the nodes.
+specialize this function, e.g., if the tree stores the branches, and return another collection of the nodes,
+whose element type is the type of the node.
 
 For a halo that is not the first progenitor of its descendant, the nodes after it are on the main branch of the
 halo it merges into.
