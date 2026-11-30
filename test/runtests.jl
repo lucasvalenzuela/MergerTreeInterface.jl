@@ -142,6 +142,7 @@ end
             (:always_equal, ["MergerTreeInterface/Equality"]),
             (:descendant_cycle, ["MergerTreeInterface/Progenitors", "MergerTreeInterface/Descendants"]),
             (:root_sibling, ["MergerTreeInterface/Descendants"]),
+            (:no_prev, ["MergerTreeInterface/Descendants", "MergerTreeInterface/FoF groups"]),
             (:fof_cycle, ["MergerTreeInterface/Equality", "MergerTreeInterface/FoF groups"]),
             (:fof_break, ["MergerTreeInterface/FoF groups"]),
         ]

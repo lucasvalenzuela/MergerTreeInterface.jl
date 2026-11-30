@@ -14,6 +14,7 @@ The keyword argument `defect` of `mocknodes` breaks one part of the implementati
 - `:always_equal`: `==` is `true` for all nodes.
 - `:descendant_cycle`: the descendant of halo 1 is halo 11, whose first progenitor is halo 1.
 - `:root_sibling`: the next progenitor sibling of halo 1, which has no descendant, is halo 4.
+- `:no_prev`: `prev_progenitor_sibling` and `prev_halo_in_fof` return `nothing`.
 - `:fof_self`: `first_halo_in_fof` returns the node itself.
 - `:fof_cycle`: the next halo in the FoF group of the last halo of a group is the first halo of the group.
 - `:fof_break`: `next_halo_in_fof` returns `nothing`.
@@ -74,6 +75,11 @@ end
 
 MergerTreeInterface.get_tree(node::MockNode) = node.tree
 
+function MergerTreeInterface.prev_progenitor_sibling(node::MockNode)
+    node.tree.defect === :no_prev && return nothing
+    return invoke(MergerTreeInterface.prev_progenitor_sibling, Tuple{AbstractMergerTreeNode}, node)
+end
+
 function MergerTreeInterface.first_halo_in_fof(node::MockNode)
     node.tree.defect === :fof_self && return node
     return MockNode(node.tree, node.tree.first_in_fof[node.index])
@@ -84,6 +90,11 @@ function MergerTreeInterface.next_halo_in_fof(node::MockNode)
     next = node.tree.next_in_fof[node.index]
     node.tree.defect === :fof_cycle && next == 0 && return _node(node, node.tree.first_in_fof[node.index])
     return _node(node, next)
+end
+
+function MergerTreeInterface.prev_halo_in_fof(node::MockNode)
+    node.tree.defect === :no_prev && return nothing
+    return invoke(MergerTreeInterface.prev_halo_in_fof, Tuple{AbstractMergerTreeNode}, node)
 end
 
 function mocknodes(; defect::Symbol=:none)

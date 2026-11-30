@@ -9,7 +9,9 @@ using MergerTreeInterface:
     first_progenitor_sibling,
     get_tree,
     next_halo_in_fof,
-    next_progenitor_sibling
+    next_progenitor_sibling,
+    prev_halo_in_fof,
+    prev_progenitor_sibling
 using Test: @test, @testset
 
 function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Integer=10^6)
@@ -26,12 +28,19 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
             @test isconcretetype(N)
             @test N <: AbstractMergerTreeNode
             @test _failing(n -> typeof(n) == N, nodes) == []
-            for f in (first_progenitor, descendant, next_progenitor_sibling)
+            for f in (
+                first_progenitor,
+                descendant,
+                next_progenitor_sibling,
+                first_progenitor_sibling,
+                prev_progenitor_sibling,
+            )
                 @test Base.infer_return_type(f, (N,)) <: Union{Nothing,N}
             end
             if fof
                 @test Base.infer_return_type(first_halo_in_fof, (N,)) <: N
                 @test Base.infer_return_type(next_halo_in_fof, (N,)) <: Union{Nothing,N}
+                @test Base.infer_return_type(prev_halo_in_fof, (N,)) <: Union{Nothing,N}
             end
         end
 
@@ -71,6 +80,15 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
                 isnothing(sibling) || (!isnothing(desc) && descendant(sibling) == desc)
             end == N[]
             @test _failing(n -> !isnothing(_chain(N, n, descendant, maxsteps)), nodes) == N[]
+            # the previous progenitor sibling is the one before the halo among the progenitors of its descendant
+            @test _failing(nodes) do n
+                desc = descendant(n)
+                isnothing(desc) && return isnothing(prev_progenitor_sibling(n))
+                progs = _chain(N, first_progenitor(desc), next_progenitor_sibling, maxsteps)
+                isnothing(progs) && return false
+                i = findfirst(==(n), progs)
+                !isnothing(i) && prev_progenitor_sibling(n) == (i == 1 ? nothing : progs[i - 1])
+            end == N[]
         end
 
         if fof
@@ -80,6 +98,13 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
                     first_halo_in_fof(head) == head || return false
                     group = _chain(N, head, next_halo_in_fof, maxsteps)
                     !isnothing(group) && any(==(n), group) && all(m -> first_halo_in_fof(m) == head, group)
+                end == N[]
+                # the previous halo in the group is the one before the halo
+                @test _failing(nodes) do n
+                    group = _chain(N, first_halo_in_fof(n), next_halo_in_fof, maxsteps)
+                    isnothing(group) && return false
+                    i = findfirst(==(n), group)
+                    !isnothing(i) && prev_halo_in_fof(n) == (i == 1 ? nothing : group[i - 1])
                 end == N[]
             end
         end

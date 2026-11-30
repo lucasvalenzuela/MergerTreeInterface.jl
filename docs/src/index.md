@@ -34,7 +34,8 @@ Pkg.add("MergerTreeInterface")
 ## Usage
 
 The examples use the nodes `nodes` of a small merger tree of the test suite, in which halo 1 has the progenitors
-2, 3, and 4, halo 2 the progenitors 5, 6, and 7, halo 5 the progenitor 10, and halo 10 the progenitor 11:
+2, 3, and 4, halo 2 the progenitors 5, 6, and 7, halo 5 the progenitor 10, and halo 10 the progenitor 11. The
+field `index` of these nodes is the number of their halo:
 
 ```jldoctest
 julia> using MergerTreeInterface
@@ -71,11 +72,12 @@ The functions and iterators are:
 - [`get_tree`](@ref): the tree of the node
 
 
-## Implementing the Interface
+## Implementing the interface
 
 A package that reads merger trees defines a subtype of
 [`AbstractMergerTreeNode`](@ref MergerTreeInterface.AbstractMergerTreeNode) for the nodes of its trees and
-implements the following methods for it. The other functions are defined in terms of these.
+implements the following methods for it. The other functions are defined in terms of these, and the subtype
+may specialize them, e.g., if the tree stores the relations.
 
 | Method                                                    | Notes                                     |
 |:----------------------------------------------------------|:------------------------------------------|
@@ -111,7 +113,7 @@ Filter = t -> t ∉ (MergerTreeInterface.AbstractMergerTreeNode, MergerTreeInter
 ```
 
 
-## Developer Documentation
+## Developer documentation
 
 The following names are public, but not exported.
 

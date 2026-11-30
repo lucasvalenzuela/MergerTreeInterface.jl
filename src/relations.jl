@@ -8,6 +8,8 @@ Returns the node of the first progenitor sibling of the halo, or `nothing` if it
 The first progenitor sibling is the main progenitor of the descendant of the halo, i.e., the main branch that
 the halo joins. For the main progenitor, it is the node itself.
 
+Merger tree nodes may specialize this function, e.g., if the tree stores the relation.
+
 # Examples
 ```jldoctest
 julia> first_progenitor_sibling(nodes[4]) == nodes[2]
@@ -35,6 +37,8 @@ Returns the node of the previous progenitor sibling of the halo, or `nothing` if
 
 The previous progenitor sibling is the previous halo with the same descendant, in the order of the progenitors
 given by the tree, which is not necessarily an order by mass.
+
+Merger tree nodes may specialize this function, e.g., if the tree stores the relation.
 
 # Examples
 ```jldoctest
@@ -64,6 +68,8 @@ is none.
 
 The previous halo is the previous subhalo of the group, in the order of the subhalos given by the tree. The
 node has to implement [`first_halo_in_fof`](@ref) and [`next_halo_in_fof`](@ref).
+
+Merger tree nodes may specialize this function, e.g., if the tree stores the relation.
 
 # Examples
 ```jldoctest
