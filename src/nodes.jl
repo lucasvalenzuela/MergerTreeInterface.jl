@@ -7,9 +7,9 @@ A subtype implements [`first_progenitor`](@ref), [`descendant`](@ref), [`next_pr
 and [`get_tree`](@ref), and for trees with friends-of-friends (FoF) groups also [`first_halo_in_fof`](@ref)
 and [`next_halo_in_fof`](@ref). The other functions of the interface are defined in terms of these.
 
-Nodes are compared with [`==`](@extref Base.:(==)), which is true for nodes of the same halo. If `===` does
-not identify the nodes of the same halo, e.g., because a node holds a mutable object other than its tree, the
-subtype also implements `==` and, consistent with it, [`hash`](@extref Base.hash).
+Nodes are compared with `==`, which is true for nodes of the same halo. If `===` does not identify the nodes
+of the same halo, e.g., because a node holds a mutable object other than its tree, the subtype also implements
+`==` and, consistent with it, [`hash`](@extref Base.hash).
 
 This type is not exported; it is accessible as `MergerTreeInterface.AbstractMergerTreeNode`.
 """
@@ -82,7 +82,7 @@ function next_progenitor_sibling end
 Returns the merger tree that the node belongs to.
 
 Merger tree nodes implement this function. The related nodes that the traversal functions return belong to the
-same tree, i.e., their trees are equal by [`==`](@extref Base.:(==)).
+same tree, i.e., their trees are equal by `==`.
 
 # Examples
 ```jldoctest

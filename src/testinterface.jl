@@ -6,8 +6,8 @@ suites of implementations.
 
 The method is defined when the standard library Test is loaded, e.g., with `using Test`.
 
-The tests run in a `@testset`. For every node of `nodes`, which should include nodes with and without
-progenitors, descendants, and progenitor siblings, they check that
+The tests run in a [`@testset`](@extref Test.@testset). For every node of `nodes`, which should include nodes
+with and without progenitors, descendants, and progenitor siblings, they check that
 - the nodes are of the same concrete subtype of
   [`MergerTreeInterface.AbstractMergerTreeNode`](@ref), equal to themselves, and that the related nodes
   returned by [`first_progenitor`](@ref), [`descendant`](@ref), [`next_progenitor_sibling`](@ref),
