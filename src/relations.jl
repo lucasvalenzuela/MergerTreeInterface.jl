@@ -1,7 +1,7 @@
 _throw_inconsistent_tree(node, msg) = throw(ErrorException("inconsistent merger tree at $(repr(node)): $msg"))
 
 """
-    first_progenitor_sibling(node::AbstractMergerTreeNode)
+    first_progenitor_sibling(node::AbstractMergerTreeNode) -> Union{typeof(node),Nothing}
 
 Returns the node of the first progenitor sibling of the halo, or `nothing` if it has no descendant.
 
@@ -31,7 +31,7 @@ function first_progenitor_sibling(node::AbstractMergerTreeNode)
 end
 
 """
-    prev_progenitor_sibling(node::AbstractMergerTreeNode)
+    prev_progenitor_sibling(node::AbstractMergerTreeNode) -> Union{typeof(node),Nothing}
 
 Returns the node of the previous progenitor sibling of the halo, or `nothing` if there is none.
 
@@ -61,7 +61,7 @@ function prev_progenitor_sibling(node::AbstractMergerTreeNode)
 end
 
 """
-    prev_halo_in_fof(node::AbstractMergerTreeNode)
+    prev_halo_in_fof(node::AbstractMergerTreeNode) -> Union{typeof(node),Nothing}
 
 Returns the node of the previous halo in the friends-of-friends (FoF) group of the halo, or `nothing` if there
 is none.
