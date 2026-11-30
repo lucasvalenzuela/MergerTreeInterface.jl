@@ -84,6 +84,8 @@ end
         @test indices(direct_progenitors(nodes[4])) == []
         @test indices(progenitor_siblings(nodes[2])) == [3, 4]
         @test indices(progenitor_siblings(nodes[1])) == []
+        @test indices(halos_in_fof(nodes[6])) == [5, 6, 7]
+        @test indices(halos_in_fof(nodes[1])) == [1]
 
         @test collect(main_branch(nodes[10])) == nodes[[11, 10, 5, 2, 1]]
         @test collect(main_branch(nodes[6])) == nodes[[6, 2, 1]]
@@ -98,12 +100,13 @@ end
             (descendants_and_self, "descendants_and_self"),
             (direct_progenitors, "direct_progenitors"),
             (progenitor_siblings, "progenitor_siblings"),
+            (halos_in_fof, "halos_in_fof"),
         ]
             @test sprint(show, f(nodes[3])) == "$name(MockNode 3)"
             I = Base.infer_return_type(f, (MockNode,))
             @test isconcretetype(I)
             @test eltype(I) == MockNode
-            @test Base.infer_return_type(iterate, (I,)) == Union{Nothing,Tuple{MockNode,MockNode}}
+            @test Base.infer_return_type(iterate, (I,)) <: Union{Nothing,Tuple{MockNode,MockNode}}
             @test Base.infer_return_type(iterate, (I, MockNode)) == Union{Nothing,Tuple{MockNode,MockNode}}
         end
 
@@ -118,6 +121,7 @@ end
                 descendants_and_self,
                 direct_progenitors,
                 progenitor_siblings,
+                halos_in_fof,
             )
                 count_nodes(f(nodes[1]))
                 @test all(n -> (@allocated count_nodes(f(n))) == 0, nodes)

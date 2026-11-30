@@ -70,6 +70,7 @@ The functions and iterators are:
 - [`descendants`](@ref), [`descendants_and_self`](@ref): the descendants, forward in time
 - [`direct_progenitors`](@ref): all progenitors of the halo
 - [`progenitor_siblings`](@ref): the progenitors of the descendant that follow the halo
+- [`halos_in_fof`](@ref): all halos of the FoF group
 - [`main_branch`](@ref): the main progenitors, the halo, and the descendants, from the earliest to the latest
 - [`get_tree`](@ref): the tree of the node
 

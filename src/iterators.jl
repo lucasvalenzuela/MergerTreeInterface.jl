@@ -18,7 +18,12 @@ struct ProgenitorSiblings{N<:AbstractMergerTreeNode}
     node::N
 end
 
-const NodeIterator{N} = Union{FirstProgenitors{N},Descendants{N},DirectProgenitors{N},ProgenitorSiblings{N}}
+struct HalosInFoF{N<:AbstractMergerTreeNode}
+    node::N
+end
+
+const NodeIterator{N} =
+    Union{FirstProgenitors{N},Descendants{N},DirectProgenitors{N},ProgenitorSiblings{N},HalosInFoF{N}}
 
 Base.eltype(::Type{<:NodeIterator{N}}) where {N} = N
 Base.IteratorSize(::Type{<:NodeIterator}) = Base.SizeUnknown()
@@ -28,9 +33,11 @@ _first_node(S::FirstProgenitors) = S.self ? S.node : first_progenitor(S.node)
 _first_node(S::Descendants) = S.self ? S.node : descendant(S.node)
 _first_node(S::DirectProgenitors) = first_progenitor(S.node)
 _first_node(S::ProgenitorSiblings) = next_progenitor_sibling(S.node)
+_first_node(S::HalosInFoF) = first_halo_in_fof(S.node)
 _next_node(::FirstProgenitors, node) = first_progenitor(node)
 _next_node(::Descendants, node) = descendant(node)
 _next_node(::Union{DirectProgenitors,ProgenitorSiblings}, node) = next_progenitor_sibling(node)
+_next_node(::HalosInFoF, node) = next_halo_in_fof(node)
 
 # The state is the current node, of the concrete type N: a state of type Union{Nothing,N} is allocated on the
 # heap for node types that hold references, when iterate is not inlined.
@@ -47,6 +54,7 @@ _function_name(S::FirstProgenitors) = S.self ? "first_progenitors_and_self" : "f
 _function_name(S::Descendants) = S.self ? "descendants_and_self" : "descendants"
 _function_name(::DirectProgenitors) = "direct_progenitors"
 _function_name(::ProgenitorSiblings) = "progenitor_siblings"
+_function_name(::HalosInFoF) = "halos_in_fof"
 
 function Base.show(io::IO, S::NodeIterator)
     print(io, _function_name(S), "(")
@@ -175,6 +183,25 @@ julia> [sib.index for sib in progenitor_siblings(nodes[5])]
 ```
 """
 progenitor_siblings(node::AbstractMergerTreeNode) = ProgenitorSiblings(node)
+
+"""
+    halos_in_fof(node::AbstractMergerTreeNode)
+
+Returns an iterator over the nodes of all halos in the friends-of-friends (FoF) group of the halo, starting with
+the first halo of the group and continuing in the order of the subhalos given by the tree.
+
+The node has to implement [`first_halo_in_fof`](@ref) and [`next_halo_in_fof`](@ref).
+
+# Examples
+```jldoctest
+julia> [halo.index for halo in halos_in_fof(nodes[6])]
+3-element Vector{Int64}:
+ 5
+ 6
+ 7
+```
+"""
+halos_in_fof(node::AbstractMergerTreeNode) = HalosInFoF(node)
 
 """
     main_branch(node::AbstractMergerTreeNode)
