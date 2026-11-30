@@ -114,7 +114,9 @@ end
     end
 
     @testset "test_interface" begin
-        MergerTreeInterface.test_interface(nodes)
+        @test MergerTreeInterface.test_interface(nodes) isa Test.DefaultTestSet
+        @test_throws "nodes must not be empty" MergerTreeInterface.test_interface(MockNode[])
+        @test_throws "maxsteps must be positive" MergerTreeInterface.test_interface(nodes; maxsteps=0)
         MergerTreeInterface.test_interface(nodes[[1, 3, 11]])
         MergerTreeInterface.test_interface(nodes; fof=false)
 

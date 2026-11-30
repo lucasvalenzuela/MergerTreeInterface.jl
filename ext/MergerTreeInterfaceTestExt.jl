@@ -15,10 +15,10 @@ using MergerTreeInterface:
 using Test: @test, @testset
 
 function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Integer=10^6)
-    @testset "MergerTreeInterface" begin
-        @test !isempty(nodes)
-        isempty(nodes) && return nothing
-        N = typeof(first(nodes))
+    isempty(nodes) && throw(ArgumentError("nodes must not be empty"))
+    maxsteps > 0 || throw(ArgumentError("maxsteps must be positive"))
+    N = typeof(first(nodes))
+    return @testset "MergerTreeInterface" begin
         relations =
             fof ?
             (first_progenitor, descendant, next_progenitor_sibling, first_halo_in_fof, next_halo_in_fof) :
@@ -27,7 +27,7 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
         @testset "Types" begin
             @test isconcretetype(N)
             @test N <: AbstractMergerTreeNode
-            @test _failing(n -> typeof(n) == N, nodes) == []
+            @test _failing(n -> typeof(n) == N, nodes) == N[]
             for f in (
                 first_progenitor,
                 descendant,
@@ -109,7 +109,6 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
             end
         end
     end
-    return nothing
 end
 
 # The nodes of `nodes` for which `f` is false.

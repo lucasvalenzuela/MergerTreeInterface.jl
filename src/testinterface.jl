@@ -31,8 +31,8 @@ With `fof=true`, the default, for trees with friends-of-friends (FoF) groups, th
 
 Chains of nodes that do not end after `maxsteps` steps count as failures.
 
-Each part of the interface is tested in its own `@testset`. A failed test reports the nodes for which a check
-failed.
+Each part of the interface is tested in its own `@testset`, within one `@testset` that is returned. A failed
+test reports the nodes for which a check failed.
 
 # Examples
 ```jldoctest; filter = r"(Test Summary:[\\s\\S]*)?"
