@@ -57,7 +57,7 @@ function descendant end
 Returns the node of the next progenitor sibling of the halo, or `nothing` if there is none.
 
 The next progenitor sibling is the next halo with the same descendant, in the order of the progenitors given
-by the tree, which is not necessarily an order by mass.
+by the tree, which is not necessarily an order by mass. A halo without a descendant has no progenitor siblings.
 
 Merger tree nodes implement this function.
 

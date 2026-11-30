@@ -11,6 +11,9 @@ The keyword argument `defect` of `mocknodes` breaks one part of the implementati
 - `:no_siblings`: `next_progenitor_sibling` returns `nothing`.
 - `:sibling_cycle`: the next progenitor sibling of the last progenitor of a halo is its first progenitor.
 - `:other_tree`: the descendants of halos 5 and higher belong to another tree.
+- `:always_equal`: `==` is `true` for all nodes.
+- `:descendant_cycle`: the descendant of halo 1 is halo 11, whose first progenitor is halo 1.
+- `:root_sibling`: the next progenitor sibling of halo 1, which has no descendant, is halo 4.
 - `:fof_self`: `first_halo_in_fof` returns the node itself.
 - `:fof_cycle`: the next halo in the FoF group of the last halo of a group is the first halo of the group.
 - `:fof_break`: `next_halo_in_fof` returns `nothing`.
@@ -36,15 +39,19 @@ end
 
 Base.show(io::IO, node::MockNode) = print(io, "MockNode ", node.index)
 
+Base.:(==)(a::MockNode, b::MockNode) = a.tree.defect === :always_equal || a === b
+
 _node(node::MockNode, index) = index == 0 ? nothing : MockNode(node.tree, index)
 
 function MergerTreeInterface.first_progenitor(node::MockNode)
     progs = node.tree.progenitors[node.index]
+    node.tree.defect === :descendant_cycle && node.index == 11 && return _node(node, 1)
     return _node(node, isempty(progs) || node.tree.defect === :no_first_progenitor ? 0 : progs[1])
 end
 
 function MergerTreeInterface.descendant(node::MockNode)
     desc = node.tree.descendant[node.index]
+    node.tree.defect === :descendant_cycle && node.index == 1 && return _node(node, 11)
     if node.tree.defect === :other_tree && node.index >= 5 && desc != 0
         tree = node.tree
         return MockNode(
@@ -57,6 +64,7 @@ end
 
 function MergerTreeInterface.next_progenitor_sibling(node::MockNode)
     desc = node.tree.descendant[node.index]
+    node.tree.defect === :root_sibling && node.index == 1 && return _node(node, 4)
     (desc == 0 || node.tree.defect === :no_siblings) && return nothing
     siblings = node.tree.progenitors[desc]
     k = findfirst(==(node.index), siblings)

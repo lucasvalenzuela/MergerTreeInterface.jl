@@ -37,6 +37,10 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
 
         @testset "Equality" begin
             @test _failing(n -> n == n, nodes) == N[]
+            # the related halos are other halos
+            others =
+                fof ? (first_progenitor, descendant, next_progenitor_sibling, next_halo_in_fof) : relations
+            @test _failing(n -> all(f -> f(n) != n, others), nodes) == N[]
         end
 
         @testset "Trees" begin
@@ -49,6 +53,7 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
                 progs = _chain(N, first_progenitor(n), next_progenitor_sibling, maxsteps)
                 !isnothing(progs) && all(p -> descendant(p) == n, progs)
             end == N[]
+            @test _failing(n -> !isnothing(_chain(N, n, first_progenitor, maxsteps)), nodes) == N[]
         end
 
         @testset "Descendants" begin
@@ -59,6 +64,13 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
                 progs = _chain(N, first_progenitor(desc), next_progenitor_sibling, maxsteps)
                 !isnothing(progs) && any(==(n), progs) && first_progenitor_sibling(n) == first(progs)
             end == N[]
+            # the next progenitor sibling has the same descendant, and halos without one have no siblings
+            @test _failing(nodes) do n
+                sibling = next_progenitor_sibling(n)
+                desc = descendant(n)
+                isnothing(sibling) || (!isnothing(desc) && descendant(sibling) == desc)
+            end == N[]
+            @test _failing(n -> !isnothing(_chain(N, n, descendant, maxsteps)), nodes) == N[]
         end
 
         if fof

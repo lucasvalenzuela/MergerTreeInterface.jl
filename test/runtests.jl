@@ -122,7 +122,14 @@ end
         for (defect, failing) in [
             (:no_first_progenitor, ["MergerTreeInterface/Descendants"]),
             (:no_siblings, ["MergerTreeInterface/Descendants"]),
-            (:sibling_cycle, ["MergerTreeInterface/Progenitors", "MergerTreeInterface/Descendants"]),
+            (
+                :sibling_cycle,
+                [
+                    "MergerTreeInterface/Equality",
+                    "MergerTreeInterface/Progenitors",
+                    "MergerTreeInterface/Descendants",
+                ],
+            ),
             (
                 :other_tree,
                 [
@@ -132,7 +139,10 @@ end
                 ],
             ),
             (:fof_self, ["MergerTreeInterface/FoF groups"]),
-            (:fof_cycle, ["MergerTreeInterface/FoF groups"]),
+            (:always_equal, ["MergerTreeInterface/Equality"]),
+            (:descendant_cycle, ["MergerTreeInterface/Progenitors", "MergerTreeInterface/Descendants"]),
+            (:root_sibling, ["MergerTreeInterface/Descendants"]),
+            (:fof_cycle, ["MergerTreeInterface/Equality", "MergerTreeInterface/FoF groups"]),
             (:fof_break, ["MergerTreeInterface/FoF groups"]),
         ]
             ts = @testset CollectingTestSet "collect" begin
