@@ -83,11 +83,12 @@ implements the following methods for it. The other functions are defined in term
 | [`descendant(node)`](@ref descendant)                     | node or `nothing`                         |
 | [`next_progenitor_sibling(node)`](@ref next_progenitor_sibling) | node or `nothing`                   |
 | [`get_tree(node)`](@ref get_tree)                         |                                           |
-| [`==`](@extref Base.:(==))                                | used by the sibling functions             |
+| [`==`](@extref Base.:(==)), [`hash`](@extref Base.hash)    | if `===` does not identify the nodes of the same halo |
 | [`first_halo_in_fof(node)`](@ref first_halo_in_fof)       | node; for trees with FoF groups           |
 | [`next_halo_in_fof(node)`](@ref next_halo_in_fof)         | node or `nothing`; for trees with FoF groups |
 
 The methods return nodes of the same type as the node they are called for, so that the traversal is type stable.
+The trees that `get_tree` returns for nodes of the same tree are equal by `==`.
 
 [`MergerTreeInterface.test_interface`](@ref) tests an implementation, e.g., in the test suite of the package:
 
