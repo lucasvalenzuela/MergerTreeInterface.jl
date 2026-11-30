@@ -206,5 +206,10 @@ julia> [node.index for node in main_branch(nodes[6])]
  1
 ```
 """
-main_branch(node::AbstractMergerTreeNode) =
-    [reverse!(collect(first_progenitors(node))); node; collect(descendants(node))]
+function main_branch(node::AbstractMergerTreeNode)
+    branch = reverse!(collect(first_progenitors_and_self(node)))
+    for desc in descendants(node)
+        push!(branch, desc)
+    end
+    return branch
+end
