@@ -8,6 +8,7 @@ using MergerTreeInterface:
     first_progenitor,
     first_progenitor_sibling,
     get_tree,
+    main_branch,
     next_halo_in_fof,
     next_progenitor_sibling,
     prev_halo_in_fof,
@@ -88,6 +89,18 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
                 isnothing(progs) && return false
                 i = findfirst(==(n), progs)
                 !isnothing(i) && prev_progenitor_sibling(n) == (i == 1 ? nothing : progs[i - 1])
+            end == N[]
+        end
+
+        @testset "Main branch" begin
+            @test eltype(Base.infer_return_type(main_branch, (N,))) == N
+            # the first progenitors from the earliest on, the node, and the descendants
+            @test _failing(nodes) do n
+                progs = _chain(N, n, first_progenitor, maxsteps)
+                descs = _chain(N, descendant(n), descendant, maxsteps)
+                !isnothing(progs) &&
+                    !isnothing(descs) &&
+                    collect(main_branch(n)) == [reverse!(progs); descs]
             end == N[]
         end
 

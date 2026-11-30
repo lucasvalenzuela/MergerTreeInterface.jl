@@ -85,6 +85,12 @@ end
         @test indices(progenitor_siblings(nodes[2])) == [3, 4]
         @test indices(progenitor_siblings(nodes[1])) == []
 
+        @test collect(main_branch(nodes[10])) == nodes[[11, 10, 5, 2, 1]]
+        @test collect(main_branch(nodes[6])) == nodes[[6, 2, 1]]
+        @test collect(main_branch(nodes[1])) == nodes[[11, 10, 5, 2, 1]]
+        @test collect(main_branch(nodes[4])) == nodes[[4, 1]]
+        @test eltype(Base.infer_return_type(main_branch, (MockNode,))) == MockNode
+
         for (f, name) in [
             (first_progenitors, "first_progenitors"),
             (first_progenitors_and_self, "first_progenitors_and_self"),
@@ -142,7 +148,15 @@ end
             ),
             (:fof_self, ["MergerTreeInterface/FoF groups"]),
             (:always_equal, ["MergerTreeInterface/Equality"]),
-            (:descendant_cycle, ["MergerTreeInterface/Progenitors", "MergerTreeInterface/Descendants"]),
+            (
+                :descendant_cycle,
+                [
+                    "MergerTreeInterface/Progenitors",
+                    "MergerTreeInterface/Descendants",
+                    "MergerTreeInterface/Main branch",
+                ],
+            ),
+            (:short_branch, ["MergerTreeInterface/Main branch"]),
             (:root_sibling, ["MergerTreeInterface/Descendants"]),
             (:no_prev, ["MergerTreeInterface/Descendants", "MergerTreeInterface/FoF groups"]),
             (:fof_cycle, ["MergerTreeInterface/Equality", "MergerTreeInterface/FoF groups"]),

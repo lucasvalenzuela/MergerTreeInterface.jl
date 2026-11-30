@@ -27,7 +27,8 @@ export first_progenitor,
     descendants,
     descendants_and_self,
     direct_progenitors,
-    progenitor_siblings
+    progenitor_siblings,
+    main_branch
 
 public AbstractMergerTreeNode, test_interface
 

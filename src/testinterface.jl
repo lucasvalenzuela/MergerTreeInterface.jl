@@ -19,7 +19,9 @@ progenitors, descendants, and progenitor siblings, they check that
 - the halo is among the progenitors of its descendant, the first of these is its first progenitor sibling, and
   the one before it is its previous progenitor sibling by [`prev_progenitor_sibling`](@ref),
 - the next progenitor sibling has the same descendant as the halo, and a halo without a descendant has none,
-- the chains of first progenitors and of descendants end.
+- the chains of first progenitors and of descendants end,
+- [`main_branch`](@ref) returns the nodes of the first progenitors from the earliest on, the node, and the
+  descendants, as a collection with elements of the type of the node.
 
 With `fof=true`, the default, for trees with friends-of-friends (FoF) groups, they also check for every node that
 - [`first_halo_in_fof`](@ref), [`next_halo_in_fof`](@ref), and [`prev_halo_in_fof`](@ref) are inferred as of

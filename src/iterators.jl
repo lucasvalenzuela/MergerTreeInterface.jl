@@ -166,3 +166,35 @@ julia> [sib.index for sib in progenitor_siblings(nodes[5])]
 ```
 """
 progenitor_siblings(node::AbstractMergerTreeNode) = ProgenitorSiblings(node)
+
+"""
+    main_branch(node::AbstractMergerTreeNode)
+
+Returns the nodes of the main progenitors of the halo, the node, and the nodes of its descendants, from the
+earliest to the latest in time.
+
+The default implementation is not lazy, unlike [`first_progenitors`](@ref) and [`descendants`](@ref): it
+traverses the whole branch of the merger tree when it is called and returns a `Vector`. Merger tree nodes may
+specialize this function, e.g., if the tree stores the branches, and return another collection of the nodes.
+
+If the halo merges into a halo that it is not the first progenitor of, the descendants are those of that halo.
+
+# Examples
+```jldoctest
+julia> [node.index for node in main_branch(nodes[10])]
+5-element Vector{Int64}:
+ 11
+ 10
+  5
+  2
+  1
+
+julia> [node.index for node in main_branch(nodes[6])]
+3-element Vector{Int64}:
+ 6
+ 2
+ 1
+```
+"""
+main_branch(node::AbstractMergerTreeNode) =
+    [reverse!(collect(first_progenitors(node))); node; collect(descendants(node))]
