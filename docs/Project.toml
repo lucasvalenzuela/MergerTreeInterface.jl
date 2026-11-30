@@ -1,0 +1,11 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DocumenterInterLinks = "d12716ef-a0f6-4df4-a9f1-a5a34e75c656"
+MergerTreeInterface = "eda9f0af-900b-4f2d-a1d9-5f44a50464b2"
+
+[sources]
+MergerTreeInterface = {path = ".."}
+
+[compat]
+Documenter = "1.20"
+DocumenterInterLinks = "1.1"
