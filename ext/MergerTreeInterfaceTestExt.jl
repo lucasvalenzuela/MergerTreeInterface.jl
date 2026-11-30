@@ -67,11 +67,12 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
 
         @testset "Descendants" begin
             sibling_chains = _chains(N, next_progenitor_sibling, maxsteps)
-            # the progenitors of the descendant of the halo, or `nothing` if they are not a chain
-            progenitors_of_descendant(n) =
-                let first = first_progenitor(descendant(n))
-                    isnothing(first) ? nothing : sibling_chains(first)
-                end
+            # the progenitors of the descendant of the halo, or `nothing` if there is none or they are not a chain
+            function progenitors_of_descendant(n)
+                desc = descendant(n)
+                first = isnothing(desc) ? nothing : first_progenitor(desc)
+                return isnothing(first) ? nothing : sibling_chains(first)
+            end
 
             # the halo is among the progenitors of its descendant, the first of which is its first sibling
             @test _failing(nodes) do n
