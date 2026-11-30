@@ -5,8 +5,8 @@ _throw_inconsistent_tree(node, msg) = throw(ErrorException("inconsistent merger 
 
 Returns the node of the first progenitor sibling of the halo, or `nothing` if it has no descendant.
 
-The first progenitor sibling is the main progenitor of the descendant of the halo, i.e., the main progenitor on
-the branch that the halo merges into. For the main progenitor, it is the node itself.
+The first progenitor sibling is the main progenitor of the descendant of the halo, i.e., the main progenitor
+on the branch that the halo merges into. For the main progenitor, it is the node itself.
 
 Merger tree nodes may specialize this function, e.g., if the tree stores the relation.
 

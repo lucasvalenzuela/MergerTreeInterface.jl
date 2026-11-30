@@ -187,8 +187,8 @@ progenitor_siblings(node::AbstractMergerTreeNode) = ProgenitorSiblings(node)
 """
     halos_in_fof(node::AbstractMergerTreeNode)
 
-Returns an iterator over the nodes of all halos in the friends-of-friends (FoF) group of the halo, starting with
-the first halo of the group and continuing in the order of the subhalos given by the tree.
+Returns an iterator over the nodes of all halos in the friends-of-friends (FoF) group of the halo, starting
+with the first halo of the group and continuing in the order of the subhalos given by the tree.
 
 The node has to implement [`first_halo_in_fof`](@ref) and [`next_halo_in_fof`](@ref).
 
@@ -214,8 +214,8 @@ traverses the whole branch of the merger tree when it is called and returns a `V
 specialize this function, e.g., if the tree stores the branches, and return another collection of the nodes,
 whose element type is the type of the node.
 
-For a halo that is not the first progenitor of its descendant, the nodes after it are on the main branch of the
-halo it merges into.
+For a halo that is not the first progenitor of its descendant, the nodes after it are on the main branch of
+the halo it merges into.
 
 # Examples
 ```jldoctest

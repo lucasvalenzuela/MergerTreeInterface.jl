@@ -7,8 +7,8 @@ A subtype implements [`first_progenitor`](@ref), [`descendant`](@ref), [`next_pr
 and [`get_tree`](@ref), and for trees with friends-of-friends (FoF) groups also [`first_halo_in_fof`](@ref)
 and [`next_halo_in_fof`](@ref). The other functions of the interface are defined in terms of these.
 
-Nodes are compared with [`==`](@extref Base.:(==)), which is true for nodes of the same halo. If `===` does not
-identify the nodes of the same halo, e.g., because a node holds a mutable object other than its tree, the
+Nodes are compared with [`==`](@extref Base.:(==)), which is true for nodes of the same halo. If `===` does
+not identify the nodes of the same halo, e.g., because a node holds a mutable object other than its tree, the
 subtype also implements `==` and, consistent with it, [`hash`](@extref Base.hash).
 
 This type is not exported; it is accessible as `MergerTreeInterface.AbstractMergerTreeNode`.
@@ -60,7 +60,8 @@ function descendant end
 Returns the node of the next progenitor sibling of the halo, or `nothing` if there is none.
 
 The next progenitor sibling is the next halo with the same descendant, in the order of the progenitors given
-by the tree, which is not necessarily an order by mass. A halo without a descendant has no progenitor siblings.
+by the tree, which is not necessarily an order by mass. A halo without a descendant has no progenitor
+siblings.
 
 Merger tree nodes implement this function.
 

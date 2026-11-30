@@ -7,14 +7,14 @@
 [![Aqua](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 
 Defines the interface for traversing merger trees of cosmological simulations: packages that read merger trees
-implement a few functions for their nodes, and MergerTreeInterface provides the traversal functions and iterators
-for all of them.
+implement a few functions for their nodes, and MergerTreeInterface provides the traversal functions and
+iterators for all of them.
 
 ## Installation
 
 This package is available through the public registry
-[CosmoAnalysisRegistry](https://github.com/lucasvalenzuela/CosmoAnalysisRegistry). Add the registry
-once per Julia installation, together with the General registry, which provides the dependencies:
+[CosmoAnalysisRegistry](https://github.com/lucasvalenzuela/CosmoAnalysisRegistry). Add the registry once per
+Julia installation, together with the General registry, which provides the dependencies:
 ```julia
 using Pkg
 Pkg.Registry.add("General")

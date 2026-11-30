@@ -23,7 +23,8 @@ progenitors, descendants, and progenitor siblings, they check that
 - [`main_branch`](@ref)* returns the nodes of the first progenitors from the earliest on, the node, and the
   descendants, as a collection with elements of the type of the node.
 
-With `fof=true`, the default, for trees with friends-of-friends (FoF) groups, they also check for every node that
+With `fof=true`, the default, for trees with friends-of-friends (FoF) groups, they also check
+for every node that
 - [`first_halo_in_fof`](@ref) is inferred as of the type of the node, and [`next_halo_in_fof`](@ref) and
   [`prev_halo_in_fof`](@ref) as of that type or `nothing`, and the next halo in the group is not equal to the
   node,
@@ -33,8 +34,8 @@ With `fof=true`, the default, for trees with friends-of-friends (FoF) groups, th
   [`prev_halo_in_fof`](@ref)*.
 
 The checks marked with * run only if the node type specializes the function; the default methods are tested by
-MergerTreeInterface itself. Each list of progenitors of a descendant and each FoF group is built only once, so that
-large groups can be tested with all their nodes.
+MergerTreeInterface itself. Each list of progenitors of a descendant and each FoF group is built only once, so
+that large groups can be tested with all their nodes.
 
 Chains of nodes that do not end after `maxsteps` steps count as failures.
 

@@ -67,7 +67,7 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
 
         @testset "Descendants" begin
             sibling_chains = _chains(N, next_progenitor_sibling, maxsteps)
-            # the progenitors of the descendant of the halo, or `nothing` if there is none or they are not a chain
+            # the progenitors of the descendant, or `nothing` if there is none or they are not a chain
             function progenitors_of_descendant(n)
                 desc = descendant(n)
                 first = isnothing(desc) ? nothing : first_progenitor(desc)
@@ -89,7 +89,7 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
                 isnothing(sibling) || (!isnothing(desc) && descendant(sibling) == desc)
             end == N[]
             @test _failing(n -> !isnothing(_chain(N, n, descendant, maxsteps)), nodes) == N[]
-            # the previous progenitor sibling is the one before the halo among the progenitors of its descendant
+            # the previous sibling is the one before the halo among the progenitors of its descendant
             if _specialized(prev_progenitor_sibling, N)
                 @test _failing(nodes) do n
                     isnothing(descendant(n)) && return isnothing(prev_progenitor_sibling(n))
@@ -105,7 +105,7 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
 
         if _specialized(main_branch, N)
             @testset "Main branch" begin
-                # the first progenitors from the earliest on, the node, and the descendants, as nodes of type N
+                # the first progenitors from the earliest on, the node, and the descendants, all of type N
                 @test _failing(nodes) do n
                     progs = _chain(N, n, first_progenitor, maxsteps)
                     descs = _chain(N, descendant(n), descendant, maxsteps)

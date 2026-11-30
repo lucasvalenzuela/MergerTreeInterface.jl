@@ -6,19 +6,20 @@ DocTestSetup = Main.DOCTEST_SETUP
 # MergerTreeInterface
 
 [`MergerTreeInterface`](https://github.com/lucasvalenzuela/MergerTreeInterface.jl) defines the interface for
-traversing merger trees of cosmological simulations. Packages that read merger trees implement a few functions for
-the nodes of their trees, and MergerTreeInterface provides the traversal functions and iterators for all of them.
+traversing merger trees of cosmological simulations. Packages that read merger trees implement a few functions
+for the nodes of their trees, and MergerTreeInterface provides the traversal functions and iterators for all
+of them.
 
 A **node** refers to a halo of a merger tree. The traversal functions take a node and return the node of a
-related halo, or `nothing` if there is none. A halo is not necessarily identified in every snapshot, so related
-halos can be more than one snapshot apart.
+related halo, or `nothing` if there is none. A halo is not necessarily identified in every snapshot, so
+related halos can be more than one snapshot apart.
 
 
 ## Installation
 
 This package is available through the public registry
-[CosmoAnalysisRegistry](https://github.com/lucasvalenzuela/CosmoAnalysisRegistry). Add the registry
-once per Julia installation, together with the General registry, which provides the dependencies:
+[CosmoAnalysisRegistry](https://github.com/lucasvalenzuela/CosmoAnalysisRegistry). Add the registry once per
+Julia installation, together with the General registry, which provides the dependencies:
 ```julia
 using Pkg
 Pkg.Registry.add("General")
@@ -33,10 +34,11 @@ Pkg.add("MergerTreeInterface")
 
 ## Usage
 
-The examples use the nodes `nodes` of a small merger tree of the test suite, in which halo 1 has the progenitors
-2, 3, and 4, halo 2 the progenitors 5, 6, and 7, halo 3 the progenitors 8 and 9, halo 5 the progenitor 10, and
-halo 10 the progenitor 11. The friends-of-friends (FoF) groups are (1), (2, 3), (4), (5, 6, 7), (8, 9), (10), and
-(11), each starting with its first halo. The field `index` of these nodes is the number of their halo:
+The examples use the nodes `nodes` of a small merger tree of the test suite, in which halo 1 has the
+progenitors 2, 3, and 4, halo 2 the progenitors 5, 6, and 7, halo 3 the progenitors 8 and 9, halo 5 the
+progenitor 10, and halo 10 the progenitor 11. The friends-of-friends (FoF) groups are (1), (2, 3), (4),
+(5, 6, 7), (8, 9), (10), and (11), each starting with its first halo. The field `index` of these nodes is the
+number of their halo:
 
 ```jldoctest
 julia> using MergerTreeInterface
@@ -61,9 +63,9 @@ julia> [prog.index for prog in direct_progenitors(nodes[2])]
 
 The functions and iterators are:
 - [`first_progenitor`](@ref), [`descendant`](@ref): the first or main progenitor and the descendant
-- [`first_progenitor_sibling`](@ref), [`next_progenitor_sibling`](@ref), [`prev_progenitor_sibling`](@ref): the
-  main progenitor of the descendant, and the next and previous progenitors of the descendant in the order given by
-  the tree
+- [`first_progenitor_sibling`](@ref), [`next_progenitor_sibling`](@ref), [`prev_progenitor_sibling`](@ref):
+  the main progenitor of the descendant, and the next and previous progenitors of the descendant in the order
+  given by the tree
 - [`first_halo_in_fof`](@ref), [`next_halo_in_fof`](@ref), [`prev_halo_in_fof`](@ref): the main subhalo of the
   friends-of-friends (FoF) group, and the next and previous halos of the group in the order given by the tree
 - [`first_progenitors`](@ref), [`first_progenitors_and_self`](@ref): the main progenitors, back in time
@@ -92,8 +94,8 @@ may specialize them, e.g., if the tree stores the relations.
 | [`first_halo_in_fof(node)`](@ref first_halo_in_fof)       | node; for trees with FoF groups           |
 | [`next_halo_in_fof(node)`](@ref next_halo_in_fof)         | node or `nothing`; for trees with FoF groups |
 
-The methods return nodes of the same type as the node they are called for, so that the traversal is type stable.
-The trees that `get_tree` returns for nodes of the same tree are equal by `==`.
+The methods return nodes of the same type as the node they are called for, so that the traversal is type
+stable. The trees that `get_tree` returns for nodes of the same tree are equal by `==`.
 
 [`MergerTreeInterface.test_interface`](@ref) tests an implementation, e.g., in the test suite of the package,
 with MergerTreeInterface among the dependencies of the tests:
