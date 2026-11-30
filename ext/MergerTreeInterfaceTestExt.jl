@@ -66,12 +66,20 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
         end
 
         @testset "Descendants" begin
+            sibling_chains = _chains(N, next_progenitor_sibling, maxsteps)
+            # the progenitors of the descendant of the halo, or `nothing` if they are not a chain
+            progenitors_of_descendant(n) =
+                let first = first_progenitor(descendant(n))
+                    isnothing(first) ? nothing : sibling_chains(first)
+                end
+
             # the halo is among the progenitors of its descendant, the first of which is its first sibling
             @test _failing(nodes) do n
-                desc = descendant(n)
-                isnothing(desc) && return isnothing(first_progenitor_sibling(n))
-                progs = _chain(N, first_progenitor(desc), next_progenitor_sibling, maxsteps)
-                !isnothing(progs) && any(==(n), progs) && first_progenitor_sibling(n) == first(progs)
+                isnothing(descendant(n)) && return isnothing(first_progenitor_sibling(n))
+                progs = progenitors_of_descendant(n)
+                !isnothing(progs) &&
+                    !isnothing(_position(progs, n)) &&
+                    first_progenitor_sibling(n) == first(progs.nodes)
             end == N[]
             # the next progenitor sibling has the same descendant, and halos without one have no siblings
             @test _failing(nodes) do n
@@ -81,42 +89,47 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
             end == N[]
             @test _failing(n -> !isnothing(_chain(N, n, descendant, maxsteps)), nodes) == N[]
             # the previous progenitor sibling is the one before the halo among the progenitors of its descendant
-            @test _failing(nodes) do n
-                desc = descendant(n)
-                isnothing(desc) && return isnothing(prev_progenitor_sibling(n))
-                progs = _chain(N, first_progenitor(desc), next_progenitor_sibling, maxsteps)
-                isnothing(progs) && return false
-                i = findfirst(==(n), progs)
-                !isnothing(i) && prev_progenitor_sibling(n) == (i == 1 ? nothing : progs[i - 1])
-            end == N[]
+            if _specialized(prev_progenitor_sibling, N)
+                @test _failing(nodes) do n
+                    isnothing(descendant(n)) && return isnothing(prev_progenitor_sibling(n))
+                    progs = progenitors_of_descendant(n)
+                    i = isnothing(progs) ? nothing : _position(progs, n)
+                    !isnothing(i) && prev_progenitor_sibling(n) == (i == 1 ? nothing : progs.nodes[i - 1])
+                end == N[]
+            end
         end
 
-        @testset "Main branch" begin
-            # the first progenitors from the earliest on, the node, and the descendants, as nodes of type N
-            @test _failing(nodes) do n
-                progs = _chain(N, n, first_progenitor, maxsteps)
-                descs = _chain(N, descendant(n), descendant, maxsteps)
-                (isnothing(progs) || isnothing(descs)) && return false
-                branch = main_branch(n)
-                eltype(branch) == N && collect(branch) == [reverse!(progs); descs]
-            end == N[]
+        if _specialized(main_branch, N)
+            @testset "Main branch" begin
+                # the first progenitors from the earliest on, the node, and the descendants, as nodes of type N
+                @test _failing(nodes) do n
+                    progs = _chain(N, n, first_progenitor, maxsteps)
+                    descs = _chain(N, descendant(n), descendant, maxsteps)
+                    (isnothing(progs) || isnothing(descs)) && return false
+                    branch = main_branch(n)
+                    eltype(branch) == N && collect(branch) == [reverse!(progs); descs]
+                end == N[]
+            end
         end
 
         if fof
             @testset "FoF groups" begin
+                # the halos from the first halo of the group on, which all have that first halo
+                groups = _chains(N, next_halo_in_fof, maxsteps) do head, group
+                    first_halo_in_fof(head) == head && all(m -> first_halo_in_fof(m) == head, group)
+                end
                 @test _failing(nodes) do n
-                    head = first_halo_in_fof(n)
-                    first_halo_in_fof(head) == head || return false
-                    group = _chain(N, head, next_halo_in_fof, maxsteps)
-                    !isnothing(group) && any(==(n), group) && all(m -> first_halo_in_fof(m) == head, group)
+                    group = groups(first_halo_in_fof(n))
+                    !isnothing(group) && !isnothing(_position(group, n))
                 end == N[]
                 # the previous halo in the group is the one before the halo
-                @test _failing(nodes) do n
-                    group = _chain(N, first_halo_in_fof(n), next_halo_in_fof, maxsteps)
-                    isnothing(group) && return false
-                    i = findfirst(==(n), group)
-                    !isnothing(i) && prev_halo_in_fof(n) == (i == 1 ? nothing : group[i - 1])
-                end == N[]
+                if _specialized(prev_halo_in_fof, N)
+                    @test _failing(nodes) do n
+                        group = groups(first_halo_in_fof(n))
+                        i = isnothing(group) ? nothing : _position(group, n)
+                        !isnothing(i) && prev_halo_in_fof(n) == (i == 1 ? nothing : group.nodes[i - 1])
+                    end == N[]
+                end
             end
         end
     end
@@ -132,6 +145,27 @@ function _same_tree(related, node)
     related_tree = get_tree(related)
     return related_tree === tree || related_tree == tree
 end
+
+# Whether `f` has a method for nodes of type `N` other than the default method of MergerTreeInterface; the
+# default methods are tested with the tests of MergerTreeInterface.
+_specialized(f, ::Type{N}) where {N} = parentmodule(which(f, Tuple{N})) !== MergerTreeInterface
+
+# A function that returns the chain from a node on through `next` (see `_chain`) as a named tuple of its nodes
+# and their positions, or `nothing` if the chain does not end or `check(start, nodes)` is false. Each chain is
+# built once, since many nodes have the same progenitors of their descendant or the same FoF group.
+function _chains(check, ::Type{N}, next, maxsteps) where {N}
+    cache = Dict{N,Union{Nothing,@NamedTuple{nodes::Vector{N},positions::Dict{N,Int}}}}()
+    return start -> get!(cache, start) do
+        nodes = _chain(N, start, next, maxsteps)
+        (isnothing(nodes) || !check(start, nodes)) && return nothing
+        return (; nodes, positions=Dict(m => i for (i, m) in pairs(nodes)))
+    end
+end
+_chains(::Type{N}, next, maxsteps) where {N} = _chains((_, _) -> true, N, next, maxsteps)
+
+# The position of `node` in `chain`, or `nothing` if it is not in it. The search through the nodes finds nodes
+# whose `hash` does not agree with `==`.
+_position(chain, node) = get(() -> findfirst(==(node), chain.nodes), chain.positions, node)
 
 # The nodes of type `N` from `start` on through `next` until it returns `nothing`, or `nothing` if they do not
 # end within `maxsteps` steps.

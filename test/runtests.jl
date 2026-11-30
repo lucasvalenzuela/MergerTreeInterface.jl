@@ -168,7 +168,14 @@ end
                 ],
             ),
             (:fof_self, ["MergerTreeInterface/FoF groups"]),
-            (:always_equal, ["MergerTreeInterface/Equality"]),
+            (
+                :always_equal,
+                [
+                    "MergerTreeInterface/Equality",
+                    "MergerTreeInterface/Descendants",
+                    "MergerTreeInterface/FoF groups",
+                ],
+            ),
             (
                 :descendant_cycle,
                 [
@@ -188,6 +195,12 @@ end
             end
             @test sort(failing_testsets(ts)) == sort(failing)
         end
+
+        # the derived functions are tested only if they are specialized, as the mock does for some of them
+        ext = Base.get_extension(MergerTreeInterface, :MergerTreeInterfaceTestExt)
+        @test ext._specialized(prev_progenitor_sibling, MockNode)
+        @test ext._specialized(main_branch, MockNode)
+        @test !ext._specialized(first_progenitor_sibling, MockNode)
 
         # without FoF groups, the FoF defects are not tested
         ts = @testset CollectingTestSet "collect" begin
