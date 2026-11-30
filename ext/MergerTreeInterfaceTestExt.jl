@@ -177,7 +177,7 @@ function _chain(::Type{N}, start, next, maxsteps) where {N}
     nodes = N[]
     node = start
     while !isnothing(node)
-        length(nodes) >= maxsteps && return nothing
+        length(nodes) > maxsteps && return nothing
         push!(nodes, node)
         node = next(node)
     end

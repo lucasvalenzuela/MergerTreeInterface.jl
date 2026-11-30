@@ -196,6 +196,15 @@ end
             @test sort(failing_testsets(ts)) == sort(failing)
         end
 
+        # the main branch of halo 1, 1 -> 2 -> 5 -> 10 -> 11, takes 4 steps
+        for (maxsteps, failing) in
+            [(4, []), (3, ["MergerTreeInterface/Progenitors", "MergerTreeInterface/Main branch"])]
+            ts = @testset CollectingTestSet "collect" begin
+                MergerTreeInterface.test_interface(nodes[[1]]; maxsteps)
+            end
+            @test sort(failing_testsets(ts)) == sort(failing)
+        end
+
         # the derived functions are tested only if they are specialized, as the mock does for some of them
         ext = Base.get_extension(MergerTreeInterface, :MergerTreeInterfaceTestExt)
         @test ext._specialized(prev_progenitor_sibling, MockNode)

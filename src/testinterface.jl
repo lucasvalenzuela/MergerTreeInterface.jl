@@ -24,8 +24,9 @@ progenitors, descendants, and progenitor siblings, they check that
   descendants, as a collection with elements of the type of the node.
 
 With `fof=true`, the default, for trees with friends-of-friends (FoF) groups, they also check for every node that
-- [`first_halo_in_fof`](@ref), [`next_halo_in_fof`](@ref), and [`prev_halo_in_fof`](@ref) are inferred as of
-  the type of the node or `nothing`, and the next halo in the group is not equal to the node,
+- [`first_halo_in_fof`](@ref) is inferred as of the type of the node, and [`next_halo_in_fof`](@ref) and
+  [`prev_halo_in_fof`](@ref) as of that type or `nothing`, and the next halo in the group is not equal to the
+  node,
 - the first halo in the FoF group of the halo is its own first halo in the group, and
 - the halo is among the halos of the FoF group of its first halo, from that one on through the next halos in
   the group, which all have the same first halo, and the one before it is its previous halo in the group by
@@ -37,8 +38,9 @@ large groups can be tested with all their nodes.
 
 Chains of nodes that do not end after `maxsteps` steps count as failures.
 
-Each part of the interface is tested in its own `@testset`, within one `@testset` that is returned. A failed
-test reports the nodes for which a check failed.
+Each part of the interface is tested in its own `@testset`, within one `@testset` that is returned. As for any
+`@testset` that is not within another one, failed tests make it throw an error instead. A failed test reports
+the nodes for which a check failed.
 
 # Examples
 ```jldoctest; filter = r"(Test Summary:[\\s\\S]*)?"
