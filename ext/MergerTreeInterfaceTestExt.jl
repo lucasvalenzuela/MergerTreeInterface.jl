@@ -95,7 +95,10 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
                     isnothing(descendant(n)) && return isnothing(prev_progenitor_sibling(n))
                     progs = progenitors_of_descendant(n)
                     i = isnothing(progs) ? nothing : _position(progs, n)
-                    !isnothing(i) && prev_progenitor_sibling(n) == (i == 1 ? nothing : progs.nodes[i - 1])
+                    isnothing(i) && return false
+                    # a walk through the siblings from a wrong first sibling may not end
+                    first_progenitor_sibling(n) == first(progs.nodes) || return false
+                    prev_progenitor_sibling(n) == (i == 1 ? nothing : progs.nodes[i - 1])
                 end == N[]
             end
         end
