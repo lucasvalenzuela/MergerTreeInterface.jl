@@ -92,14 +92,13 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
         end
 
         @testset "Main branch" begin
-            @test eltype(Base.infer_return_type(main_branch, (N,))) == N
-            # the first progenitors from the earliest on, the node, and the descendants
+            # the first progenitors from the earliest on, the node, and the descendants, as nodes of type N
             @test _failing(nodes) do n
                 progs = _chain(N, n, first_progenitor, maxsteps)
                 descs = _chain(N, descendant(n), descendant, maxsteps)
-                !isnothing(progs) &&
-                    !isnothing(descs) &&
-                    collect(main_branch(n)) == [reverse!(progs); descs]
+                (isnothing(progs) || isnothing(descs)) && return false
+                branch = main_branch(n)
+                eltype(branch) == N && collect(branch) == [reverse!(progs); descs]
             end == N[]
         end
 
