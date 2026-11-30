@@ -157,6 +157,19 @@ end
         end
         @test isempty(failing_testsets(ts))
 
-        @test_throws "test_interface is defined when Test is loaded" MergerTreeInterface.test_interface(1, 2)
+        # the hint on loading Test is only shown without Test
+        hint = "test_interface is defined when Test is loaded"
+        err = try
+            MergerTreeInterface.test_interface(1, 2)
+        catch e
+            e
+        end
+        @test err isa MethodError
+        @test !contains(sprint(showerror, err), hint)
+        code = "using MergerTreeInterface; MergerTreeInterface.test_interface(1)"
+        out = IOBuffer()
+        cmd = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $code`
+        @test !success(pipeline(cmd; stdout=devnull, stderr=out))
+        @test contains(String(take!(out)), hint)
     end
 end
