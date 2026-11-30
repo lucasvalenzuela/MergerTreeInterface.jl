@@ -98,7 +98,7 @@ using Test
 
 @testset "MyTreeReader" begin
     nodes = ...  # nodes of a tree, including some with and without progenitors and descendants
-    MergerTreeInterface.test_interface(nodes)
+    MergerTreeInterface.test_interface(nodes)  # fof=false for trees without FoF groups
 end
 ```
 

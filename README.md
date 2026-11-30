@@ -42,6 +42,20 @@ MergerTreeInterface.first_progenitor(node::MyNode) = ...        # node or nothin
 MergerTreeInterface.descendant(node::MyNode) = ...              # node or nothing
 MergerTreeInterface.next_progenitor_sibling(node::MyNode) = ... # node or nothing
 MergerTreeInterface.get_tree(node::MyNode) = ...
+
+# for trees with friends-of-friends (FoF) groups
+MergerTreeInterface.first_halo_in_fof(node::MyNode) = ...       # node
+MergerTreeInterface.next_halo_in_fof(node::MyNode) = ...        # node or nothing
+```
+
+Nodes are compared with `==`. If `===` does not identify the nodes of the same halo, the node type also
+implements `==` and `hash`.
+
+`MergerTreeInterface.test_interface` tests the implementation, e.g., in the test suite of the package:
+
+```julia
+using Test
+MergerTreeInterface.test_interface(nodes)  # fof=false for trees without FoF groups
 ```
 
 The traversal functions and iterators then work for its nodes:
