@@ -128,7 +128,12 @@ end
 _failing(f, nodes) = [n for n in nodes if !f(n)]
 
 _same_tree(::Nothing, node) = true
-_same_tree(related, node) = get_tree(related) == get_tree(node)
+# `===` first: `==` of trees can compare all their halos
+function _same_tree(related, node)
+    tree = get_tree(node)
+    related_tree = get_tree(related)
+    return related_tree === tree || related_tree == tree
+end
 
 # The nodes of type `N` from `start` on through `next` until it returns `nothing`, or `nothing` if they do not
 # end within `maxsteps` steps.
