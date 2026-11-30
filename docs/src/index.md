@@ -34,8 +34,9 @@ Pkg.add("MergerTreeInterface")
 ## Usage
 
 The examples use the nodes `nodes` of a small merger tree of the test suite, in which halo 1 has the progenitors
-2, 3, and 4, halo 2 the progenitors 5, 6, and 7, halo 5 the progenitor 10, and halo 10 the progenitor 11. The
-field `index` of these nodes is the number of their halo:
+2, 3, and 4, halo 2 the progenitors 5, 6, and 7, halo 3 the progenitors 8 and 9, halo 5 the progenitor 10, and
+halo 10 the progenitor 11. The friends-of-friends (FoF) groups are (1), (2, 3), (4), (5, 6, 7), (8, 9), (10), and
+(11), each starting with its first halo. The field `index` of these nodes is the number of their halo:
 
 ```jldoctest
 julia> using MergerTreeInterface
