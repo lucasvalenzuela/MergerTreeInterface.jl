@@ -86,6 +86,10 @@ end
         @test indices(progenitor_siblings(nodes[1])) == []
         @test indices(halos_in_fof(nodes[6])) == [5, 6, 7]
         @test indices(halos_in_fof(nodes[1])) == [1]
+        # depth first from the root, the first progenitor of each halo before its siblings
+        @test indices(nodes_in_tree(nodes[6])) == [1, 2, 5, 10, 11, 6, 7, 3, 8, 9, 4]
+        @test all(n -> nodes_in_tree(n) == nodes_in_tree(nodes[1]), nodes)
+        @test Base.infer_return_type(nodes_in_tree, (MockNode,)) == Vector{MockNode}
 
         @test collect(main_branch(nodes[10])) == nodes[[11, 10, 5, 2, 1]]
         @test collect(main_branch(nodes[6])) == nodes[[6, 2, 1]]
@@ -149,12 +153,13 @@ end
 
         # the defects of the mock implementation make the respective parts of the tests fail
         for (defect, failing) in [
-            (:no_first_progenitor, ["MergerTreeInterface/Descendants"]),
-            (:no_siblings, ["MergerTreeInterface/Descendants"]),
+            (:no_first_progenitor, ["MergerTreeInterface/Descendants", "MergerTreeInterface/Nodes in tree"]),
+            (:no_siblings, ["MergerTreeInterface/Descendants", "MergerTreeInterface/Nodes in tree"]),
             (
                 :sibling_cycle,
                 [
                     "MergerTreeInterface/Equality",
+                    "MergerTreeInterface/Nodes in tree",
                     "MergerTreeInterface/Progenitors",
                     "MergerTreeInterface/Descendants",
                 ],
@@ -163,6 +168,7 @@ end
                 :other_tree,
                 [
                     "MergerTreeInterface/Trees",
+                    "MergerTreeInterface/Nodes in tree",
                     "MergerTreeInterface/Progenitors",
                     "MergerTreeInterface/Descendants",
                 ],
@@ -180,11 +186,13 @@ end
                 :descendant_cycle,
                 [
                     "MergerTreeInterface/Progenitors",
+                    "MergerTreeInterface/Nodes in tree",
                     "MergerTreeInterface/Descendants",
                     "MergerTreeInterface/Main branch",
                 ],
             ),
             (:short_branch, ["MergerTreeInterface/Main branch"]),
+            (:tree_branch, ["MergerTreeInterface/Nodes in tree"]),
             (:root_sibling, ["MergerTreeInterface/Descendants"]),
             (:no_prev, ["MergerTreeInterface/Descendants", "MergerTreeInterface/FoF groups"]),
             (:fof_cycle, ["MergerTreeInterface/Equality", "MergerTreeInterface/FoF groups"]),
@@ -209,6 +217,7 @@ end
         ext = Base.get_extension(MergerTreeInterface, :MergerTreeInterfaceTestExt)
         @test ext._specialized(prev_progenitor_sibling, MockNode)
         @test ext._specialized(main_branch, MockNode)
+        @test ext._specialized(nodes_in_tree, MockNode)
         @test !ext._specialized(first_progenitor_sibling, MockNode)
 
         # without FoF groups, the FoF defects are not tested

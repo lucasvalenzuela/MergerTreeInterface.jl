@@ -8,6 +8,7 @@ using MergerTreeInterface:
     first_progenitor,
     first_progenitor_sibling,
     get_tree,
+    nodes_in_tree,
     main_branch,
     next_halo_in_fof,
     next_progenitor_sibling,
@@ -116,6 +117,31 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
             end
         end
 
+        if _specialized(nodes_in_tree, N)
+            @testset "Nodes in tree" begin
+                # nodes_in_tree is called only for nodes with finitely many connected nodes
+                connected = Dict(n => _connected_nodes(N, n, maxsteps) for n in nodes)
+                tested = [n for n in nodes if !isnothing(connected[n])]
+                treenodes = Dict(n => collect(nodes_in_tree(n)) for n in tested)
+                sets = Dict(n => Set(t) for (n, t) in treenodes)
+                # each node in the tree once, of the type of the node, including the node and the nodes connected to
+                # it
+                @test _failing(nodes) do n
+                    haskey(treenodes, n) || return false
+                    eltype(nodes_in_tree(n)) == N &&
+                        length(sets[n]) == length(treenodes[n]) &&
+                        n in sets[n] &&
+                        all(in(sets[n]), connected[n])
+                end == N[]
+                # the related nodes of the nodes in the tree are in the tree
+                @test _failing(tested) do n
+                    all(m -> all(f -> (r=f(m); isnothing(r) || r in sets[n]), relations), sets[n])
+                end == N[]
+                # the nodes in the tree have the same nodes in their tree
+                @test _failing(n -> all(m -> !haskey(sets, m) || sets[m] == sets[n], sets[n]), tested) == N[]
+            end
+        end
+
         if fof
             @testset "FoF groups" begin
                 # the halos from the first halo of the group on, which all have that first halo
@@ -170,6 +196,27 @@ _chains(::Type{N}, next, maxsteps) where {N} = _chains((_, _) -> true, N, next, 
 # The position of `node` in `chain`, or `nothing` if it is not in it. The search through the nodes finds nodes
 # whose `hash` does not agree with `==`.
 _position(chain, node) = get(() -> findfirst(==(node), chain.nodes), chain.positions, node)
+
+# The nodes connected to `node` through descendants and progenitors, i.e., its last descendant and all
+# progenitors of that one, or `nothing` if a chain does not end within `maxsteps` steps or a node is reached
+# twice.
+function _connected_nodes(::Type{N}, node, maxsteps) where {N}
+    descs = _chain(N, node, descendant, maxsteps)
+    isnothing(descs) && return nothing
+    treenodes = N[]
+    visited = Set{N}()
+    stack = [last(descs)]
+    while !isempty(stack)
+        treenode = pop!(stack)
+        treenode in visited && return nothing
+        push!(visited, treenode)
+        push!(treenodes, treenode)
+        progs = _chain(N, first_progenitor(treenode), next_progenitor_sibling, maxsteps)
+        isnothing(progs) && return nothing
+        append!(stack, reverse!(progs))
+    end
+    return treenodes
+end
 
 # The nodes of type `N` from `start` on through `next` until it returns `nothing`, or `nothing` if they do not
 # end within `maxsteps` steps.

@@ -29,6 +29,7 @@ export first_progenitor,
     direct_progenitors,
     progenitor_siblings,
     halos_in_fof,
+    nodes_in_tree,
     main_branch
 
 public AbstractMergerTreeNode, test_interface

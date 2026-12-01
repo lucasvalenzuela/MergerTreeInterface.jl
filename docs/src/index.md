@@ -73,6 +73,7 @@ The functions and iterators are:
 - [`direct_progenitors`](@ref): all progenitors of the halo
 - [`progenitor_siblings`](@ref): the progenitors of the descendant that follow the halo
 - [`halos_in_fof`](@ref): all halos of the FoF group
+- [`nodes_in_tree`](@ref): all halos of the merger tree of the halo
 - [`main_branch`](@ref): the main progenitors, the halo, and the descendants, from the earliest to the latest
 - [`get_tree`](@ref): the tree of the node
 
