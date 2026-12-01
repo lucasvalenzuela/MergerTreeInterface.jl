@@ -51,7 +51,9 @@ true
 """
 function prev_progenitor_sibling(node::AbstractMergerTreeNode)
     sibling = first_progenitor_sibling(node)
-    (isnothing(sibling) || sibling == node) && return nothing
+    # separate checks, so that inference narrows `sibling` to a node also on Julia 1.14
+    isnothing(sibling) && return nothing
+    sibling == node && return nothing
     while true
         next = next_progenitor_sibling(sibling)
         isnothing(next) && _throw_inconsistent_tree(node, "the halo is not a progenitor of its descendant")
