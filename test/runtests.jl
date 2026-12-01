@@ -4,6 +4,8 @@ using Test
 using Aqua
 using ExplicitImports
 using JET
+using OffsetArrays: OffsetVector
+using MergerTreeInterface: ColumnNode
 
 include("mocktree.jl")
 using .MockTrees: MockNode, mocknodes
@@ -141,6 +143,109 @@ end
         ]
         @testset "$(nameof(f))" for (f, defect, msg) in cases
             @test_throws "inconsistent merger tree at MockNode 3: $msg" f(mocknodes(; defect)[3])
+        end
+    end
+
+    @testset "ColumnTree" begin
+        position(n) = isnothing(n) ? 0 : n.index
+        relation(f) = [position(f(n)) for n in nodes]
+        tree = ColumnTree(;
+            first_progenitor=relation(first_progenitor),
+            descendant=Int32.(relation(descendant)),
+            next_progenitor_sibling=relation(next_progenitor_sibling),
+            first_halo_in_fof=relation(first_halo_in_fof),
+            next_halo_in_fof=relation(next_halo_in_fof),
+            mvir=[10.0 * n.index for n in nodes],
+        )
+        N = ColumnNode{typeof(tree)}
+        cnodes = collect(tree)
+        @test cnodes isa Vector{N}
+        @test length(tree) == 11 && keys(tree) == 1:11 && (firstindex(tree), lastindex(tree)) == (1, 11)
+        @test [n.index for n in cnodes] == 1:11
+        MergerTreeInterface.test_interface(cnodes)
+
+        # the relations are those of the tree of the columns
+        for f in (
+            first_progenitor,
+            descendant,
+            next_progenitor_sibling,
+            first_halo_in_fof,
+            next_halo_in_fof,
+            first_progenitor_sibling,
+            prev_progenitor_sibling,
+            prev_halo_in_fof,
+        )
+            @test [position(f(n)) for n in cnodes] == [position(f(n)) for n in nodes]
+        end
+        @test [n.index for n in nodes_in_tree(cnodes[6])] == [n.index for n in nodes_in_tree(nodes[6])]
+        @test [h.mvir for h in first_progenitors_and_self(tree[1])] == [10.0, 20.0, 50.0, 100.0, 110.0]
+
+        # the properties of the tree are its columns, and those of a node its entries of the columns
+        @test tree.mvir === tree.columns.mvir
+        @test cnodes[3].mvir == 30.0 && cnodes[3].descendant === Int32(1)
+        @test cnodes[3].tree === tree && cnodes[3].index == 3
+        @test propertynames(tree) == (:columns, keys(tree.columns)...)
+        @test propertynames(cnodes[3]) == (:tree, :index, keys(tree.columns)...)
+        @test Base.infer_return_type(n -> n.mvir, (N,)) === Float64
+        @test Base.infer_return_type(n -> n.descendant, (N,)) === Int32
+        @test Base.infer_return_type(t -> t.mvir, (typeof(tree),)) === Vector{Float64}
+        @test_throws FieldError cnodes[3].rvir
+        @test_throws FieldError cnodes[3].columns
+
+        @test_throws BoundsError tree[0]
+        @test_throws BoundsError tree[12]
+        @test sprint(show, tree) == "ColumnTree with 11 nodes"
+        @test repr(MIME("text/plain"), tree) ==
+              "ColumnTree with 11 nodes\n first_progenitor descendant next_progenitor_sibling first_halo_in_fof " *
+              "next_halo_in_fof mvir"
+        @test repr(MIME("text/plain"), ColumnTree(; mvir=[1.0])) == "ColumnTree with 1 node\n mvir"
+        @test sprint(show, cnodes[3]) == "ColumnNode 3"
+        @test Base.broadcastable(tree)[] === tree
+
+        # nodes are equal if their trees hold the same column vectors
+        @test ColumnTree(tree.columns)[3] == cnodes[3]
+        @test hash(ColumnTree(tree.columns)[3]) == hash(cnodes[3])
+        @test ColumnTree(map(copy, tree.columns))[3] != cnodes[3]
+
+        # a tree with only some relations is traversed through these
+        part = ColumnTree(; descendant=tree.descendant, mvir=tree.mvir)
+        @test [h.mvir for h in descendants_and_self(part[11])] == [110.0, 100.0, 50.0, 20.0, 10.0]
+        @test Base.infer_return_type(descendant, (eltype(part),)) == Union{Nothing,eltype(part)}
+        for f in (first_progenitor, next_progenitor_sibling, first_halo_in_fof, next_halo_in_fof)
+            @test_throws "the merger tree has no column $(nameof(f))" f(part[1])
+        end
+        @test_throws "the merger tree has no column first_progenitor" collect(first_progenitors(part[1]))
+        # relations outside of the tree
+        @test_throws BoundsError descendant(ColumnTree(; descendant=[0, 3])[2])
+        @test_throws BoundsError first_halo_in_fof(ColumnTree(; first_halo_in_fof=[0])[1])
+
+        # invalid columns
+        @test_throws "a ColumnTree needs at least one column" ColumnTree()
+        for name in (:columns, :tree, :index)
+            @test_throws "a column cannot be named $name" ColumnTree(; mvir=[1.0], (name => [1],)...)
+        end
+        @test_throws "column mvir is not a vector: Float64" ColumnTree(; mvir=1.0)
+        @test_throws "column rvir has length 2, but column mvir has length 1" ColumnTree(;
+            mvir=[1.0],
+            rvir=[1.0, 2.0],
+        )
+        @test_throws ArgumentError ColumnTree(; mvir=OffsetVector([1.0, 2.0], -1))
+        @test_throws "relation column descendant has to have integer elements, not Float64" ColumnTree(;
+            descendant=[0.0],
+        )
+        # columns can be any one-based vectors
+        vtree = ColumnTree(; descendant=view([9, 0, 1], 2:3), mvir=1:2)
+        @test descendant(vtree[2]) == vtree[1] && vtree[2].mvir == 2
+
+        # the traversal does not allocate; coverage adds allocations
+        if Base.JLOptions().code_coverage == 0
+            count_nodes(itr) = sum(_ -> 1, itr; init=0)
+            sum_mvir(itr) = sum(h -> h.mvir, itr; init=0.0)
+            count_nodes(first_progenitors_and_self(tree[1]))
+            sum_mvir(first_progenitors_and_self(tree[1]))
+            @test (@allocated count_nodes(first_progenitors_and_self(tree[1]))) == 0
+            @test (@allocated sum_mvir(first_progenitors_and_self(tree[1]))) == 0
+            @test (@allocated count_nodes(halos_in_fof(tree[6]))) == 0
         end
     end
 

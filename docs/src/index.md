@@ -112,12 +112,33 @@ using Test
 end
 ```
 
+Implementations whose trees hold further halos than those connected through descendants and progenitors, or
+that store the halos of a tree, specialize [`nodes_in_tree`](@ref).
+
+
+## Column trees
+
+A [`ColumnTree`](@ref) stores the data of the halos in columns, i.e., vectors with one entry per halo, and its
+nodes implement the interface. A tree can hold only some relations and properties of the halos, e.g., those read
+from files, and is traversed through the relations it holds. With a literal name, the properties of the nodes
+are inferred as precisely as the columns:
+
+```jldoctest
+julia> tree = ColumnTree(; descendant=[0, 1, 2], mvir=[10.0, 6.0, 2.0]);
+
+julia> [halo.mvir for halo in descendants_and_self(tree[3])]
+3-element Vector{Float64}:
+  2.0
+  6.0
+ 10.0
+```
+
 
 ## Reference
 
 ```@autodocs
 Modules = [MergerTreeInterface]
-Filter = t -> t ∉ (MergerTreeInterface.AbstractMergerTreeNode, MergerTreeInterface.test_interface)
+Filter = t -> t ∉ (MergerTreeInterface.AbstractMergerTreeNode, MergerTreeInterface.ColumnNode, MergerTreeInterface.test_interface)
 ```
 
 
@@ -127,5 +148,6 @@ The following names are public, but not exported.
 
 ```@docs
 MergerTreeInterface.AbstractMergerTreeNode
+MergerTreeInterface.ColumnNode
 MergerTreeInterface.test_interface
 ```
