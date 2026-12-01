@@ -21,7 +21,10 @@ with and without progenitors, descendants, and progenitor siblings, they check t
 - the next progenitor sibling has the same descendant as the halo, and a halo without a descendant has none,
 - the chains of first progenitors and of descendants end,
 - [`main_branch`](@ref)* returns the nodes of the first progenitors from the earliest on, the node, and the
-  descendants, as a collection with elements of the type of the node.
+  descendants, as a collection with elements of the type of the node,
+- [`nodes_in_tree`](@ref)* returns each halo of the tree once, including the halos connected to the halo
+  through descendants and progenitors, as a collection with elements of the type of the node, the relations of these halos (including the FoF relations with `fof=true`)
+  are halos of the same tree, and the halos of the tree among `nodes` have the same halos in their tree.
 
 With `fof=true`, the default, for trees with friends-of-friends (FoF) groups, they also check
 for every node that

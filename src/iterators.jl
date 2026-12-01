@@ -241,3 +241,53 @@ function main_branch(node::AbstractMergerTreeNode)
     end
     return branch
 end
+
+"""
+    nodes_in_tree(node::AbstractMergerTreeNode)
+
+Returns the nodes of all halos of the merger tree that the halo belongs to, including the node itself, as a
+collection whose element type is the type of the node.
+
+The default implementation returns a `Vector` of the halos that are connected to the halo through descendants
+and progenitors: the root of the tree, i.e., the last descendant of the halo, and all its progenitors, depth
+first, with the first progenitor of each halo before its progenitor siblings. The main branch of each halo is
+thus contiguous. Merger tree nodes specialize this function if a tree holds further halos, e.g., several roots
+in the same friends-of-friends group, or if the tree stores its halos, and may return the halos in another
+order.
+
+# Examples
+```jldoctest
+julia> [treenode.index for treenode in nodes_in_tree(nodes[6])]
+11-element Vector{Int64}:
+  1
+  2
+  5
+ 10
+ 11
+  6
+  7
+  3
+  8
+  9
+  4
+```
+"""
+function nodes_in_tree(node::AbstractMergerTreeNode)
+    root = node
+    for desc in descendants(node)
+        root = desc
+    end
+    treenodes = typeof(node)[]
+    stack = [root]
+    while !isempty(stack)
+        treenode = pop!(stack)
+        push!(treenodes, treenode)
+        # the progenitors are pushed in reverse so that the first progenitor is visited first
+        nstack = length(stack)
+        for prog in direct_progenitors(treenode)
+            push!(stack, prog)
+        end
+        reverse!(stack, nstack + 1, length(stack))
+    end
+    return treenodes
+end

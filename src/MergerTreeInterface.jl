@@ -3,6 +3,7 @@ module MergerTreeInterface
 include("nodes.jl")
 include("relations.jl")
 include("iterators.jl")
+include("columntree.jl")
 include("testinterface.jl")
 
 function __init__()
@@ -29,8 +30,10 @@ export first_progenitor,
     direct_progenitors,
     progenitor_siblings,
     halos_in_fof,
-    main_branch
+    nodes_in_tree,
+    main_branch,
+    ColumnTree
 
-public AbstractMergerTreeNode, test_interface
+public AbstractMergerTreeNode, ColumnNode, test_interface
 
 end
