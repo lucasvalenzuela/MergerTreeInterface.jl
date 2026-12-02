@@ -1,7 +1,7 @@
 name = "MergerTreeInterface"
 uuid = "eda9f0af-900b-4f2d-a1d9-5f44a50464b2"
 authors = ["Lucas Valenzuela"]
-version = "0.1.1"
+version = "0.1.2"
 
 [weakdeps]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
