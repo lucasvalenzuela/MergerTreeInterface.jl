@@ -214,6 +214,10 @@ end
 end
 Base.propertynames(node::ColumnNode) = (:tree, :index, keys(getfield(getfield(node, :tree), :columns))...)
 
+# Equal nodes have equal indices, so the hash leaves out the tree, which would be hashed as a whole.
+Base.hash(node::ColumnNode, h::UInt) = hash(getfield(node, :index), h ⊻ _COLUMN_NODE_SEED)
+const _COLUMN_NODE_SEED = 0x9e3c1d7a52b04f68 % UInt
+
 Base.show(io::IO, node::ColumnNode) = print(io, "ColumnNode ", getfield(node, :index))
 
 get_tree(node::ColumnNode) = getfield(node, :tree)
