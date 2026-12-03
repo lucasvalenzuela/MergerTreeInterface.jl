@@ -119,26 +119,50 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
 
         if _specialized(nodes_in_tree, N)
             @testset "Nodes in tree" begin
-                # nodes_in_tree is called only for nodes with finitely many connected nodes
-                connected = Dict(n => _connected_nodes(N, n, maxsteps) for n in nodes)
-                tested = [n for n in nodes if !isnothing(connected[n])]
-                treenodes = Dict(n => collect(nodes_in_tree(n)) for n in tested)
-                sets = Dict(n => Set(t) for (n, t) in treenodes)
-                # each node in the tree once, of the type of the node, including the node and the nodes connected to
-                # it
-                @test _failing(nodes) do n
-                    haskey(treenodes, n) || return false
-                    eltype(nodes_in_tree(n)) == N &&
-                        length(sets[n]) == length(treenodes[n]) &&
-                        n in sets[n] &&
-                        all(in(sets[n]), connected[n])
-                end == N[]
-                # the related nodes of the nodes in the tree are in the tree
-                @test _failing(tested) do n
-                    all(m -> all(f -> (r=f(m); isnothing(r) || r in sets[n]), relations), sets[n])
-                end == N[]
-                # the nodes in the tree have the same nodes in their tree
-                @test _failing(n -> all(m -> !haskey(sets, m) || sets[m] == sets[n], sets[n]), tested) == N[]
+                # The nodes in the tree of the first tested node of each tree are collected into a set, with which the
+                # nodes in the tree of the other tested nodes of that tree are compared in one pass, so that the tests
+                # take little more than one pass over the nodes in the tree per tested node. nodes_in_tree is called
+                # only for nodes with finitely many connected nodes.
+                trees = @NamedTuple{connected::Set{N}, treenodes::Set{N}, list::Vector{N}}[]
+                failing, failing_relations, failing_trees = N[], N[], N[]
+                for n in nodes
+                    i = findfirst(t -> n in t.treenodes, trees)
+                    if isnothing(i)
+                        connected = _connected_nodes(N, n, maxsteps)
+                        isnothing(connected) && (push!(failing, n); continue)
+                        treenodes = nodes_in_tree(n)
+                        set = Set{N}(treenodes)
+                        # each node in the tree once, of the type of the node, including the node and the nodes
+                        # connected to it
+                        eltype(treenodes) == N &&
+                        length(set) == length(treenodes) &&
+                        n in set &&
+                        all(in(set), connected) || push!(failing, n)
+                        # the related nodes of the nodes in the tree are in the tree
+                        all(m -> all(f -> (r=f(m); isnothing(r) || r in set), relations), set) ||
+                            push!(failing_relations, n)
+                        push!(trees, (; connected, treenodes=set, list=collect(N, treenodes)))
+                    else
+                        tree = trees[i]
+                        # the nodes connected to the node are in the tree, which they are if the node is connected
+                        # to the first node of the tree
+                        if !(n in tree.connected)
+                            connected = _connected_nodes(N, n, maxsteps)
+                            (isnothing(connected) || !all(in(tree.treenodes), connected)) &&
+                                (push!(failing, n); continue)
+                        end
+                        # the nodes in the tree of the node are those of the tree, in the same order as for the first
+                        # node or as many and all in it
+                        treenodes = nodes_in_tree(n)
+                        eltype(treenodes) == N &&
+                        length(treenodes) == length(tree.treenodes) &&
+                        (_same_order(treenodes, tree.list) || all(in(tree.treenodes), treenodes)) ||
+                            push!(failing_trees, n)
+                    end
+                end
+                @test failing == N[]
+                @test failing_relations == N[]
+                @test failing_trees == N[]
             end
         end
 
@@ -164,6 +188,9 @@ function MergerTreeInterface.test_interface(nodes; fof::Bool=true, maxsteps::Int
         end
     end
 end
+
+# Whether the collection `nodes` has the nodes of the vector `list` in the same order.
+_same_order(nodes, list) = all(splat(==), zip(nodes, list))
 
 # The nodes of `nodes` for which `f` is false.
 _failing(f, nodes) = [n for n in nodes if !f(n)]
@@ -197,38 +224,42 @@ _chains(::Type{N}, next, maxsteps) where {N} = _chains((_, _) -> true, N, next, 
 # whose `hash` does not agree with `==`.
 _position(chain, node) = get(() -> findfirst(==(node), chain.nodes), chain.positions, node)
 
-# The nodes connected to `node` through descendants and progenitors, i.e., its last descendant and all
+# The set of the nodes connected to `node` through descendants and progenitors, i.e., its last descendant and all
 # progenitors of that one, or `nothing` if a chain does not end within `maxsteps` steps or a node is reached
 # twice.
 function _connected_nodes(::Type{N}, node, maxsteps) where {N}
     descs = _chain(N, node, descendant, maxsteps)
     isnothing(descs) && return nothing
-    treenodes = N[]
     visited = Set{N}()
     stack = [last(descs)]
     while !isempty(stack)
         treenode = pop!(stack)
         treenode in visited && return nothing
         push!(visited, treenode)
-        push!(treenodes, treenode)
-        progs = _chain(N, first_progenitor(treenode), next_progenitor_sibling, maxsteps)
-        isnothing(progs) && return nothing
-        append!(stack, reverse!(progs))
+        _chain!(stack, first_progenitor(treenode), next_progenitor_sibling, maxsteps) || return nothing
     end
-    return treenodes
+    return visited
 end
 
 # The nodes of type `N` from `start` on through `next` until it returns `nothing`, or `nothing` if they do not
 # end within `maxsteps` steps.
 function _chain(::Type{N}, start, next, maxsteps) where {N}
     nodes = N[]
+    return _chain!(nodes, start, next, maxsteps) ? nodes : nothing
+end
+
+# Appends the nodes from `start` on through `next` to `nodes` and returns `true`, or returns `false` if they do not
+# end within `maxsteps` steps.
+function _chain!(nodes, start, next, maxsteps)
+    steps = 0
     node = start
     while !isnothing(node)
-        length(nodes) > maxsteps && return nothing
+        steps > maxsteps && return false
         push!(nodes, node)
+        steps += 1
         node = next(node)
     end
-    return nodes
+    return true
 end
 
 end
