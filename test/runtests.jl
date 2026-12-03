@@ -221,6 +221,28 @@ end
         @test_throws BoundsError descendant(ColumnTree(; descendant=[0, 3])[2])
         @test_throws BoundsError first_halo_in_fof(ColumnTree(; first_halo_in_fof=[0])[1])
 
+        # a tree of nodes, with the relation columns built from the relations of the nodes
+        fromnodes = ColumnTree(nodes, (; mvir=tree.mvir); relations=MergerTreeInterface.RELATION_COLUMNS)
+        @test fromnodes.columns == tree.columns
+        MergerTreeInterface.test_interface(collect(fromnodes))
+        @test keys(ColumnTree(nodes).columns) == (:first_progenitor, :descendant, :next_progenitor_sibling)
+        # the rows are those of the nodes in their order
+        order = [11, 1, 5, 2, 10, 3, 4, 6, 7, 8, 9]
+        reordered = ColumnTree(nodes[order], (; number=order))
+        @test [n.number for n in first_progenitors_and_self(reordered[2])] == [1, 2, 5, 10, 11]
+        @test_throws "mvir is not a relation; the relations are first_progenitor, descendant, " *
+                     "next_progenitor_sibling, first_halo_in_fof, next_halo_in_fof" ColumnTree(
+            nodes;
+            relations=(:mvir,),
+        )
+        @test_throws "the column descendant has the name of a relation; request it with `relations`" ColumnTree(
+            nodes,
+            (; descendant=zeros(Int, 11)),
+        )
+        @test_throws "inconsistent merger tree at MockNode 2: its first_progenitor is not among the nodes; if the " *
+                     "nodes are those of nodes_in_tree" ColumnTree(nodes[1:3])
+        @test_throws ArgumentError ColumnTree(OffsetVector(nodes, -1))
+
         # invalid columns
         @test_throws "a ColumnTree needs at least one column" ColumnTree()
         for name in (:columns, :tree, :index)

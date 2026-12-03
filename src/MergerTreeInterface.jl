@@ -35,6 +35,6 @@ export first_progenitor,
     read_tree,
     ColumnTree
 
-public AbstractMergerTreeNode, ColumnNode, test_interface
+public AbstractMergerTreeNode, ColumnNode, RELATION_COLUMNS, test_interface
 
 end
