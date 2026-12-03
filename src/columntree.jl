@@ -136,7 +136,8 @@ function ColumnTree(
             throw(ArgumentError("the column $name has the name of a relation; request it with `relations`"))
     end
     rows = Dict(node => i for (i, node) in pairs(nodes))
-    relationcolumns = map(name -> _relation_rows(name, getfield(@__MODULE__, name), nodes, rows), Tuple(relations))
+    relationcolumns =
+        map(name -> _relation_rows(name, getfield(@__MODULE__, name), nodes, rows), Tuple(relations))
     return ColumnTree(merge(NamedTuple{Tuple(relations)}(relationcolumns), columns))
 end
 
