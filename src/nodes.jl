@@ -131,3 +131,15 @@ true
 ```
 """
 function next_halo_in_fof end
+
+"""
+    read_tree(T, args...; kwargs...)
+
+Reads a merger tree, e.g., from the files of a merger tree or from a simulation.
+
+MergerTreeInterface defines no methods for this function. Packages that read merger trees add methods to it, so
+that these packages can be loaded together. Each method dispatches on a type of its package, e.g., the type of
+the returned tree as the first argument for reading a file of a given format, `read_tree(MyTree, file)`, so
+that the methods of different packages do not overwrite each other.
+"""
+function read_tree end

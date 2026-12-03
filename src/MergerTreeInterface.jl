@@ -32,6 +32,7 @@ export first_progenitor,
     halos_in_fof,
     nodes_in_tree,
     main_branch,
+    read_tree,
     ColumnTree
 
 public AbstractMergerTreeNode, ColumnNode, test_interface

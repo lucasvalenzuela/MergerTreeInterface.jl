@@ -60,6 +60,8 @@ end
         @test first_halo_in_fof(nodes[3]) == nodes[2]
         @test next_halo_in_fof(nodes[2]) == nodes[3]
         @test (n -> n.index).(nodes[3]) == 3
+        # read_tree has methods only in the packages that read merger trees
+        @test isempty(methods(read_tree))
     end
 
     @testset "Sibling functions" begin
