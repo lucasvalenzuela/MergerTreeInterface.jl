@@ -138,7 +138,7 @@ julia> [halo.mvir for halo in descendants_and_self(tree[3])]
 
 ```@autodocs
 Modules = [MergerTreeInterface]
-Filter = t -> t ∉ (MergerTreeInterface.AbstractMergerTreeNode, MergerTreeInterface.ColumnNode, MergerTreeInterface.test_interface)
+Filter = t -> t ∉ (MergerTreeInterface.AbstractMergerTreeNode, MergerTreeInterface.ColumnNode, MergerTreeInterface.RELATION_COLUMNS, MergerTreeInterface.test_interface)
 ```
 
 
@@ -149,5 +149,6 @@ The following names are public, but not exported.
 ```@docs
 MergerTreeInterface.AbstractMergerTreeNode
 MergerTreeInterface.ColumnNode
+MergerTreeInterface.RELATION_COLUMNS
 MergerTreeInterface.test_interface
 ```

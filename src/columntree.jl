@@ -1,4 +1,9 @@
-# Columns that hold the relations of the halos, named after the functions that return them.
+"""
+    MergerTreeInterface.RELATION_COLUMNS
+
+The names of the relation columns of a [`ColumnTree`](@ref), which are the names of the functions that return
+the relations: `(:first_progenitor, :descendant, :next_progenitor_sibling, :first_halo_in_fof, :next_halo_in_fof)`.
+"""
 const RELATION_COLUMNS =
     (:first_progenitor, :descendant, :next_progenitor_sibling, :first_halo_in_fof, :next_halo_in_fof)
 
@@ -86,6 +91,71 @@ function _check_columns(columns::NamedTuple)
             throw(ArgumentError("relation column $name has to have integer elements, not $(eltype(column))"))
     end
     return nothing
+end
+
+"""
+    ColumnTree(nodes::AbstractVector{<:AbstractMergerTreeNode}, columns::NamedTuple=(;); relations=(:first_progenitor, :descendant, :next_progenitor_sibling))
+
+Returns a [`ColumnTree`](@ref) whose rows are the nodes `nodes` of a merger tree, in this order, with the relation
+columns `relations` and the further columns `columns`, which hold one entry per node, e.g., properties of the
+halos.
+
+The relation columns hold the rows of the nodes that the relation functions of the same names return for the
+nodes, so all related nodes have to be among `nodes`, e.g., the nodes of [`nodes_in_tree`](@ref). `relations` is
+a tuple of names among [`MergerTreeInterface.RELATION_COLUMNS`](@ref), which `columns` cannot have.
+
+# Examples
+```jldoctest
+julia> treenodes = nodes_in_tree(nodes[1]);
+
+julia> tree = ColumnTree(treenodes, (; number=[n.index for n in treenodes]))
+ColumnTree with 11 nodes
+ first_progenitor descendant next_progenitor_sibling number
+
+julia> [halo.number for halo in first_progenitors_and_self(tree[1])]
+5-element Vector{Int64}:
+  1
+  2
+  5
+ 10
+ 11
+```
+"""
+function ColumnTree(
+    nodes::AbstractVector{<:AbstractMergerTreeNode},
+    columns::NamedTuple=(;);
+    relations=(:first_progenitor, :descendant, :next_progenitor_sibling),
+)
+    Base.require_one_based_indexing(nodes)
+    for name in relations
+        name in RELATION_COLUMNS ||
+            throw(ArgumentError("$name is not a relation; the relations are $(join(RELATION_COLUMNS, ", "))"))
+    end
+    for name in keys(columns)
+        name in RELATION_COLUMNS &&
+            throw(ArgumentError("the column $name has the name of a relation; request it with `relations`"))
+    end
+    rows = Dict(node => i for (i, node) in pairs(nodes))
+    relationcolumns =
+        map(name -> _relation_rows(name, getfield(@__MODULE__, name), nodes, rows), Tuple(relations))
+    return ColumnTree(merge(NamedTuple{Tuple(relations)}(relationcolumns), columns))
+end
+
+# The rows of the nodes related to each node by `f` among `rows`, or 0 for none.
+function _relation_rows(name, f, nodes, rows)
+    return map(nodes) do node
+        related = f(node)
+        isnothing(related) && return 0
+        return get(rows, related) do
+            throw(
+                ErrorException(
+                    "inconsistent merger tree at $(repr(node)): its $name is not among the nodes; if the nodes are " *
+                    "those of nodes_in_tree, its method may have to be specialized, e.g., for a tree whose halos " *
+                    "are connected by their friends-of-friends groups",
+                ),
+            )
+        end
+    end
 end
 
 @inline Base.getproperty(tree::ColumnTree, name::Symbol) =
