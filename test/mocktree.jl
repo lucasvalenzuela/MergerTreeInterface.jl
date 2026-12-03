@@ -43,6 +43,10 @@ end
 Base.show(io::IO, node::MockNode) = print(io, "MockNode ", node.index)
 
 Base.:(==)(a::MockNode, b::MockNode) = a.tree.defect === :always_equal || a === b
+# Equal nodes have equal hashes, also with the defect `:always_equal`, so that sets of nodes do not depend on the
+# addresses of the trees.
+Base.hash(node::MockNode, h::UInt) =
+    node.tree.defect === :always_equal ? hash(MockNode, h) : hash(node.index, hash(objectid(node.tree), h))
 
 _node(node::MockNode, index) = index == 0 ? nothing : MockNode(node.tree, index)
 

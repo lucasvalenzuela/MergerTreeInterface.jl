@@ -308,7 +308,7 @@ end
                 [
                     "MergerTreeInterface/Equality",
                     "MergerTreeInterface/Descendants",
-                    "MergerTreeInterface/FoF groups",
+                    "MergerTreeInterface/Nodes in tree",
                 ],
             ),
             (
